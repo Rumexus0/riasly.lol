@@ -14,8 +14,6 @@ export default function Footer() {
       links: [
         { label: t("links.signup"), href: "/signup" },
         { label: t("links.login"), href: "/login" },
-        { label: t("links.pricing"), href: "/#pricing" },
-        { label: t("links.redeem"), href: "/redeem" },
       ],
     },
     {

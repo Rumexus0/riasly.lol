@@ -69,7 +69,9 @@ export default function WidgetHubModal({
   const panelRef = useRef<HTMLDivElement>(null);
   const restoreRef = useRef<HTMLElement | null>(null);
 
-  const isFree = plan !== "PREMIUM";
+  // Payments/plans are disabled: every widget is unlocked for all users.
+  const isFree = false;
+  void plan;
 
   // ---- state ----
   const [master, setMaster] = useState(widgetsEnabled);

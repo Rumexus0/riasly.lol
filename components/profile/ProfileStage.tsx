@@ -96,7 +96,7 @@ export default function ProfileStage(props: ProfileStageProps) {
     handle,
     name,
     bio,
-    plan,
+    plan: _plan,
     accent,
     bgUrl,
     avatarUrl,
@@ -554,19 +554,6 @@ export default function ProfileStage(props: ProfileStageProps) {
                 idleText: style.discordCardIdleText,
               }}
             />
-          )}
-
-          {plan === "PREMIUM" && (
-            <span
-              className="badge-chip mt-3 gap-1.5 px-3 py-1 text-xs font-semibold text-softwhite"
-              style={{
-                borderColor: accent,
-                background: `${accent}33`,
-                boxShadow: `0 0 22px -8px ${accent}`,
-              }}
-            >
-              {t("premiumBadge")}
-            </span>
           )}
 
           {bio && (

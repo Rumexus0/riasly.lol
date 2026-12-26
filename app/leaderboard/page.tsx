@@ -63,9 +63,6 @@ export default async function LeaderboardPage() {
                     >
                       riasly/{handle}
                     </Link>
-                    <span className="text-xs uppercase tracking-widest text-mutedtext">
-                      {row.user?.plan === "PREMIUM" ? t("premium") : t("free")}
-                    </span>
                   </div>
                 </div>
                 <span className="shrink-0 text-right">

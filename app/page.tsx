@@ -3,7 +3,6 @@ import Hero from "@/components/Hero";
 import Features from "@/components/Features";
 import Stats from "@/components/Stats";
 import ClaimProfile from "@/components/ClaimProfile";
-import Pricing from "@/components/Pricing";
 import FAQ from "@/components/FAQ";
 import Footer from "@/components/Footer";
 import { getVerifiedSessionUserId } from "@/lib/auth-session";
@@ -20,7 +19,6 @@ export default async function Home() {
         <Features />
         <Stats />
         <ClaimProfile />
-        <Pricing />
         <FAQ />
       </main>
       <Footer />

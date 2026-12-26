@@ -46,33 +46,11 @@ export function isWidgetType(v: string): v is WidgetType {
 }
 
 /**
- * Types a FREE plan cannot add. The kernel owns the list so the action, the
- * modal and any future pricing page all read the same source of truth. A user
- * who already had one of these before going back to FREE keeps the row (we
- * never retroactively delete), but the modal shows a diamond and the action
- * rejects new adds with `error: "premium"`.
- *
- * Policy: only the two Discord widgets stay free — `discord_status` (presence)
- * and `discord_server` (invite). Every other type, including the legacy
- * text/image/link/discord rows, is Premium.
+ * Types a FREE plan cannot add. Payments are disabled, so every widget type is
+ * currently unlocked for all users. Keep the exported set so callers stay typed
+ * cleanly if plans return later.
  */
-export const PREMIUM_WIDGET_TYPES: ReadonlySet<WidgetType> = new Set<WidgetType>([
-  "youtube",
-  "spotify",
-  "soundcloud",
-  "twitch",
-  "discord",
-  "text",
-  "image",
-  "link",
-  "telegram",
-  "roblox",
-  "github",
-  "cs",
-  "lastfm",
-  "weather",
-  "timezone",
-]);
+export const PREMIUM_WIDGET_TYPES: ReadonlySet<WidgetType> = new Set<WidgetType>();
 
 /**
  * The curated tab order rendered by the widget-hub modal grid (reference image

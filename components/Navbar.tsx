@@ -13,7 +13,6 @@ export default function Navbar({ isLoggedIn = false }: { isLoggedIn?: boolean })
 
   const navLinks = [
     { label: t("features"), href: "#features" },
-    { label: t("pricing"), href: "#pricing" },
     { label: t("faq"), href: "#faq" },
   ];
 

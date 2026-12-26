@@ -22,19 +22,6 @@ export default async function Hero({ isLoggedIn = false }: { isLoggedIn?: boolea
       />
 
       <Container className="pt-16 pb-12 text-center sm:pt-24 lg:pt-28">
-        <Reveal>
-          <a
-            href="#pricing"
-            className="glass group mx-auto mb-8 inline-flex items-center gap-2 rounded-pill px-4 py-1.5 text-sm text-mutedtext transition-colors hover:border-plumborder hover:text-softwhite"
-          >
-            <span className="h-2 w-2 rounded-full bg-plumborder animate-pulse-glow" />
-            {t("promo")}
-            <span aria-hidden className="text-plumborder transition-transform group-hover:translate-x-0.5">
-              →
-            </span>
-          </a>
-        </Reveal>
-
         <Reveal delay={0.05}>
           <h1 className="mx-auto max-w-3xl text-4xl font-bold leading-[1.1] tracking-tight text-gradient sm:text-6xl lg:text-7xl">
             {t("titleLine1")}
@@ -59,8 +46,8 @@ export default async function Hero({ isLoggedIn = false }: { isLoggedIn?: boolea
                 {t("signUpFree")}
               </Button>
             )}
-            <Button href="#pricing" variant="secondary" size="lg">
-              {t("viewPricing")}
+            <Button href="#features" variant="secondary" size="lg">
+              {tNav("features")}
             </Button>
           </div>
         </Reveal>
