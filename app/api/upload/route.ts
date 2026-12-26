@@ -42,6 +42,58 @@ const SLOT_MIME: Record<string, (mime: string) => boolean> = {
   sound: isAllowedSoundMime,
 };
 
+const ENHANCEABLE_MIMES = new Set(["image/png", "image/jpeg", "image/webp"]);
+
+/**
+ * Gently upscale & sharpen low-resolution static avatars/backgrounds using sharp
+ * (Lanczos3 + light unsharp mask). Never touches GIFs, videos, or general files,
+ * and falls back silently to the original bytes on any error.
+ */
+async function maybeEnhanceImage(
+  file: File,
+  slot: string
+): Promise<{ buffer: Buffer; mime: string } | null> {
+  if (slot !== "avatar" && slot !== "background") return null;
+  const mime = file.type || "";
+  if (!ENHANCEABLE_MIMES.has(mime)) return null;
+
+  try {
+    const sharp = (await import("sharp")).default;
+    const input = Buffer.from(await file.arrayBuffer());
+    const meta = await sharp(input).metadata();
+    const w = meta.width ?? 0;
+    const h = meta.height ?? 0;
+    if (w <= 0 || h <= 0) return null;
+
+    // Only upscale images clearly below target dimensions; cap at 2.5x to avoid
+    // excessive blur or memory spikes on tiny icons.
+    const targetMin = slot === "avatar" ? 512 : 1920;
+    const maxEdge = Math.max(w, h);
+    if (maxEdge >= targetMin) return null;
+
+    const scale = Math.min(2.5, targetMin / maxEdge);
+    const nextW = Math.round(w * scale);
+    const nextH = Math.round(h * scale);
+
+    let pipelineImg = sharp(input)
+      .resize(nextW, nextH, { kernel: "lanczos3", fit: "inside" })
+      .sharpen({ sigma: slot === "avatar" ? 0.9 : 0.8 });
+
+    if (mime === "image/png") {
+      pipelineImg = pipelineImg.png({ compressionLevel: 8 });
+    } else if (mime === "image/jpeg") {
+      pipelineImg = pipelineImg.jpeg({ quality: 90, mozjpeg: true });
+    } else {
+      pipelineImg = pipelineImg.webp({ quality: 90 });
+    }
+
+    const buffer = await pipelineImg.toBuffer();
+    return { buffer, mime };
+  } catch {
+    return null;
+  }
+}
+
 export async function POST(request: Request) {
   // Existence-checked: inserting a FileAsset for a session whose user row was
   // deleted would die on the ownerId foreign key instead of answering 401.
@@ -82,24 +134,31 @@ export async function POST(request: Request) {
   // take only a cleaned extension from the name (safeExtFor collapses anything a
   // browser would execute, .html or .svg, onto .bin).
   const storageKey = `${randomUUID()}${safeExtFor(file.name)}`;
+  const enhanced = await maybeEnhanceImage(file, slot);
+  const finalSize = enhanced ? enhanced.buffer.byteLength : file.size;
+  const finalMime = enhanced ? enhanced.mime : file.type || "application/octet-stream";
 
   if (isBlobStorageEnabled()) {
     const { put } = await import("@vercel/blob");
-    await put(blobPathFor(storageKey), file, {
+    await put(blobPathFor(storageKey), enhanced ? enhanced.buffer : file, {
       access: "private",
-      contentType: file.type || "application/octet-stream",
+      contentType: finalMime,
       addRandomSuffix: false,
-      multipart: file.size > 4 * 1024 * 1024,
+      multipart: finalSize > 4 * 1024 * 1024,
     });
   } else {
     const dir = uploadDir();
     await fs.mkdir(dir, { recursive: true });
-    // Stream file chunks directly to disk instead of buffering the whole payload in memory
-    const writeStream = createWriteStream(path.join(dir, storageKey));
-    await pipeline(
-      Readable.fromWeb(file.stream() as Parameters<typeof Readable.fromWeb>[0]),
-      writeStream
-    );
+    if (enhanced) {
+      await fs.writeFile(path.join(dir, storageKey), enhanced.buffer);
+    } else {
+      // Stream file chunks directly to disk instead of buffering the whole payload in memory
+      const writeStream = createWriteStream(path.join(dir, storageKey));
+      await pipeline(
+        Readable.fromWeb(file.stream() as Parameters<typeof Readable.fromWeb>[0]),
+        writeStream
+      );
+    }
   }
 
   const isPrivate = form.get("isPrivate") === "on" || form.get("isPrivate") === "true";
@@ -108,8 +167,8 @@ export async function POST(request: Request) {
     data: {
       storageKey,
       name: file.name.slice(0, 200),
-      size: file.size,
-      mime: file.type || "application/octet-stream",
+      size: finalSize,
+      mime: finalMime,
       isPrivate,
       ownerId: userId,
     },
