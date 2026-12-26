@@ -143,6 +143,9 @@ export async function signUpUser(
   return { ok: true };
 }
 
+const ALLOWED_OAUTH_PROVIDERS = new Set(["google", "github", "discord"]);
+
 export async function signInWithProvider(provider: string): Promise<void> {
+  if (!ALLOWED_OAUTH_PROVIDERS.has(provider)) return;
   await signIn(provider, { redirectTo: "/dashboard" });
 }

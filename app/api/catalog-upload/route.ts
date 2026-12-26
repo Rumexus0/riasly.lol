@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
 import path from "node:path";
 import fs from "node:fs/promises";
+import { createWriteStream } from "node:fs";
+import { pipeline } from "node:stream/promises";
+import { Readable } from "node:stream";
 
 import { getVerifiedSessionUserId } from "@/lib/auth-session";
 import { isAdminUserId } from "@/lib/admin";
@@ -73,8 +76,11 @@ export async function POST(request: Request) {
   const id = await newCatalogId();
 
   await fs.mkdir(CATALOG_STAGING_DIR, { recursive: true });
-  const bytes = new Uint8Array(await file.arrayBuffer());
-  await fs.writeFile(path.join(CATALOG_STAGING_DIR, `${id}${ext}`), bytes);
+  const writeStream = createWriteStream(path.join(CATALOG_STAGING_DIR, `${id}${ext}`));
+  await pipeline(
+    Readable.fromWeb(file.stream() as Parameters<typeof Readable.fromWeb>[0]),
+    writeStream
+  );
 
   return NextResponse.json({ id, name: file.name.slice(0, 200), mime, bytes: file.size });
 }

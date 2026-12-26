@@ -1,0 +1,30 @@
+name: Feature request
+description: Suggest a new capability or improvement for riasly
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or motivation
+      description: What problem does this solve? Who benefits?
+      placeholder: As a creator, I want ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: Describe the feature, UX, or API change you have in mind.
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Pre-submit checks
+      options:
+        - label: I checked existing issues and README "Known limitations".
+          required: true
+        - label: If this adds user-facing text, I understand EN and TR translations are both required.
+          required: false

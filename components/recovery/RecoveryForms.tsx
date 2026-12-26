@@ -43,19 +43,16 @@ export function RequestForm() {
           />
         </div>
 
-        {state?.ok && state.token && (
-          <div className="rounded-card border border-edge2 bg-nearblack p-4">
-            <p className="text-sm text-mutedtext">{t("sentNote")}</p>
-            <p className="mt-2 text-xs uppercase tracking-widest text-mutedtext">
-              {t("resetLink")}
-            </p>
-            <Link
-              href={`/recovery?token=${state.token}`}
-              className="mt-1 block break-all text-sm text-plumborder hover:underline"
-            >
-              /recovery?token={state.token}
-            </Link>
+        {state?.ok && (
+          <div className="rounded-card border border-plumborder/40 bg-plumborder/10 p-4 text-center">
+            <p className="text-sm text-softwhite">{t("sentNote")}</p>
           </div>
+        )}
+
+        {state?.error && (
+          <p role="alert" className="text-sm text-plumborder">
+            {t("invalidEmail")}
+          </p>
         )}
 
         <button type="submit" disabled={isPending} className={buttonCls}>

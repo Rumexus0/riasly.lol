@@ -240,7 +240,7 @@
     "subtitle": "Enter the email tied to your account and we'll generate a reset link.",
     "emailLabel": "Email",
     "submit": "Send reset link",
-    "sentNote": "If that email exists, a reset link is ready below.",
+    "sentNote": "If an account exists with that email, a password reset link has been sent to your inbox.",
     "resetLink": "Your reset link",
     "invalidEmail": "Enter a valid email address.",
     "noAccount": "No account found for that email.",

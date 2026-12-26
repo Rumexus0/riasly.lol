@@ -6,7 +6,6 @@ import GitHub from "next-auth/providers/github";
 import Discord from "next-auth/providers/discord";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
-import { headers } from "next/headers";
 import { createHash, randomUUID } from "node:crypto";
 
 import { prisma } from "@/lib/db";
@@ -161,11 +160,18 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       if ((trigger === "signIn" || !token.jti) && token.sub) {
         const jti = randomUUID();
         token.jti = jti;
-        const h = await headers();
-        const userAgent = h.get("user-agent")?.slice(0, 255) ?? null;
-        const ip =
-          (h.get("x-forwarded-for")?.split(",")[0] ?? h.get("x-real-ip"))?.trim().slice(0, 64) ??
-          null;
+        let userAgent: string | null = null;
+        let ip: string | null = null;
+        try {
+          const { headers } = await import("next/headers");
+          const h = await headers();
+          userAgent = h.get("user-agent")?.slice(0, 255) ?? null;
+          ip =
+            (h.get("x-forwarded-for")?.split(",")[0] ?? h.get("x-real-ip"))?.trim().slice(0, 64) ??
+            null;
+        } catch {
+          // headers() may throw outside active request scopes or in static execution
+        }
         await prisma.deviceSession
           .create({
             data: {

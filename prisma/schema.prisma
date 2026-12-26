@@ -74,6 +74,8 @@ model User {
   userBadges      UserBadge[]
   pages           Page[]
   widgets         Widget[]
+
+  @@index([createdAt])
 }
 
 model Profile {
@@ -137,6 +139,8 @@ model Profile {
   user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
+
+  @@index([viewCount])
 }
 
 model BioLink {
@@ -279,6 +283,8 @@ model FileAsset {
   ownerId       String
   owner         User      @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   createdAt     DateTime  @default(now())
+
+  @@index([ownerId, createdAt])
 }
 
 model RedeemCode {
@@ -288,6 +294,8 @@ model RedeemCode {
   usedBy    User?     @relation(fields: [usedById], references: [id], onDelete: SetNull)
   expiresAt DateTime?
   createdAt DateTime  @default(now())
+
+  @@index([usedById])
 }
 
 model PasswordResetToken {

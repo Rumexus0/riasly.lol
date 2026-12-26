@@ -85,6 +85,12 @@ export type ProfileStageProps = {
   style?: ProfileStyle;
 };
 
+function safeExternalUrl(raw: string): string {
+  const trimmed = (raw || "").trim();
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  return "#";
+}
+
 export default function ProfileStage(props: ProfileStageProps) {
   const {
     handle,
@@ -589,7 +595,7 @@ export default function ProfileStage(props: ProfileStageProps) {
               {socials.map((s, i) => (
                 <Reveal key={s.id} delay={i * 0.06}>
                   <a
-                    href={s.url}
+                    href={safeExternalUrl(s.url)}
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label={s.platform}
@@ -635,7 +641,7 @@ export default function ProfileStage(props: ProfileStageProps) {
               {links.map((link, i) => (
                 <Reveal key={link.id} delay={i * 0.06}>
                   <a
-                    href={link.url}
+                    href={safeExternalUrl(link.url)}
                     target="_blank"
                     rel="noopener noreferrer"
                     style={

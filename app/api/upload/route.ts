@@ -2,6 +2,9 @@ import { NextResponse } from "next/server";
 import { randomUUID } from "node:crypto";
 import path from "node:path";
 import fs from "node:fs/promises";
+import { createWriteStream } from "node:fs";
+import { pipeline } from "node:stream/promises";
+import { Readable } from "node:stream";
 
 import { getVerifiedSessionUserId } from "@/lib/auth-session";
 import { prisma } from "@/lib/db";
@@ -77,8 +80,12 @@ export async function POST(request: Request) {
   // browser would execute, .html or .svg, onto .bin).
   const storageKey = `${randomUUID()}${safeExtFor(file.name)}`;
 
-  const bytes = new Uint8Array(await file.arrayBuffer());
-  await fs.writeFile(path.join(dir, storageKey), bytes);
+  // Stream file chunks directly to disk instead of buffering the whole payload in memory
+  const writeStream = createWriteStream(path.join(dir, storageKey));
+  await pipeline(
+    Readable.fromWeb(file.stream() as Parameters<typeof Readable.fromWeb>[0]),
+    writeStream
+  );
 
   const isPrivate = form.get("isPrivate") === "on" || form.get("isPrivate") === "true";
 

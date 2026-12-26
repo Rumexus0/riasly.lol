@@ -6,13 +6,17 @@ import ClaimProfile from "@/components/ClaimProfile";
 import Pricing from "@/components/Pricing";
 import FAQ from "@/components/FAQ";
 import Footer from "@/components/Footer";
+import { getVerifiedSessionUserId } from "@/lib/auth-session";
 
-export default function Home() {
+export default async function Home() {
+  const userId = await getVerifiedSessionUserId();
+  const isLoggedIn = !!userId;
+
   return (
     <>
-      <Navbar />
+      <Navbar isLoggedIn={isLoggedIn} />
       <main>
-        <Hero />
+        <Hero isLoggedIn={isLoggedIn} />
         <Features />
         <Stats />
         <ClaimProfile />

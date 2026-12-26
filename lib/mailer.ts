@@ -86,3 +86,20 @@ export function codeEmailHtml(code: string, purpose: string): string {
   </div>
 </body></html>`;
 }
+
+/**
+ * HTML body for a password reset link.
+ */
+export function resetEmailHtml(resetUrl: string): string {
+  const safeUrl = resetUrl.replace(/[<>"']/g, "");
+  return `<!doctype html><html><body style="margin:0;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;background:#0b0b0f;color:#f2f2f5">
+  <div style="max-width:480px;margin:0 auto;padding:32px 24px">
+    <p style="font-size:15px;line-height:1.5;margin:0 0 20px">You requested a password reset for your riasly account. Click the button below to set a new password. The link expires in 1 hour and works once.</p>
+    <div style="text-align:center;margin:28px 0">
+      <a href="${safeUrl}" style="background:#8b5cf6;color:#ffffff;text-decoration:none;padding:12px 24px;border-radius:9999px;font-weight:600;display:inline-block">Reset Password</a>
+    </div>
+    <p style="font-size:12px;line-height:1.5;color:#9a9aa5;margin:0;word-break:break-all">Or copy and paste this link: ${safeUrl}</p>
+    <p style="font-size:13px;line-height:1.5;color:#9a9aa5;margin:20px 0 0">If you didn't request this, you can safely ignore this email.</p>
+  </div>
+</body></html>`;
+}

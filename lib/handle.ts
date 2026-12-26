@@ -40,6 +40,7 @@ export const RESERVED_HANDLES = new Set([
   "badges",
   "robots", // /robots.txt
   "sitemap", // /sitemap.xml
+  "manifest", // /manifest.webmanifest
   // The classic link-in-bio prefix. It is the only single-character case worth
   // listing: a two-character handle is unreachable, so "me" and friends cannot be
   // claimed and are deliberately absent — tests/handles.test.ts enforces that.

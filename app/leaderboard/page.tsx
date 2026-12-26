@@ -57,12 +57,12 @@ export default async function LeaderboardPage() {
                     {i + 1}
                   </span>
                   <div className="min-w-0">
-                    <a
+                    <Link
                       href={`/${handle}`}
                       className="block truncate font-semibold text-softwhite hover:text-plumborder"
                     >
                       riasly/{handle}
-                    </a>
+                    </Link>
                     <span className="text-xs uppercase tracking-widest text-mutedtext">
                       {row.user?.plan === "PREMIUM" ? t("premium") : t("free")}
                     </span>

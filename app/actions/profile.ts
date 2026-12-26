@@ -803,6 +803,14 @@ export async function setAvatarUrl(url: string): Promise<ActionResult> {
   return { ok: true, data: await mediaSnapshot(userId) };
 }
 
+// Only http/https URLs allowed for public bio & social links (blocks javascript:, data:, etc.)
+const safeWebUrl = z
+  .string()
+  .trim()
+  .url()
+  .max(500)
+  .refine((u) => /^https?:\/\//i.test(u), { message: "Invalid URL scheme" });
+
 export async function addBioLink(formData: FormData): Promise<ActionResult> {
   const userId = await requireUserId();
   if (!userId) return { ok: false, error: "unauthorized" };
@@ -810,7 +818,7 @@ export async function addBioLink(formData: FormData): Promise<ActionResult> {
   const parsed = z
     .object({
       label: z.string().trim().min(1).max(60),
-      url: z.string().trim().url().max(500),
+      url: safeWebUrl,
     })
     .safeParse({
       label: str(formData.get("label")),
@@ -840,7 +848,7 @@ export async function addSocialLink(formData: FormData): Promise<ActionResult> {
   const parsed = z
     .object({
       platform: z.enum(PLATFORMS),
-      url: z.string().trim().url().max(500),
+      url: safeWebUrl,
       username: z.string().trim().max(60).optional().default(""),
     })
     .safeParse({

@@ -127,9 +127,15 @@ export async function saveNicknames(formData: FormData): Promise<AccountResult> 
 // confirmEmailChange applies the newest still-valid code for this user. The new
 // address is validated for format and uniqueness up front.
 
+const EMAIL_REQ_COOLDOWN_MS = 60 * 1000;
+const lastEmailReqAt = new Map<string, number>();
+
+const confirmAttempts = new Map<string, number>();
+const MAX_CONFIRM_ATTEMPTS = 5;
+
 export type EmailChangeResult = {
   ok: boolean;
-  error?: "unauthorized" | "invalid" | "taken" | "invalidToken" | "emailFailed";
+  error?: "unauthorized" | "invalid" | "taken" | "invalidToken" | "emailFailed" | "cooldown";
 };
 
 export async function requestEmailChange(
@@ -139,6 +145,13 @@ export async function requestEmailChange(
   const userId = await getVerifiedSessionUserId();
   if (!userId) return { ok: false, error: "unauthorized" };
 
+  // Anti-spam cooldown: at most 1 code request per 60 seconds per user
+  const now = Date.now();
+  const last = lastEmailReqAt.get(userId);
+  if (last && now - last < EMAIL_REQ_COOLDOWN_MS) {
+    return { ok: false, error: "cooldown" };
+  }
+
   const parsed = z
     .object({ email: z.string().trim().toLowerCase().email().max(120) })
     .safeParse({ email: str(formData.get("email")) });
@@ -147,6 +160,14 @@ export async function requestEmailChange(
   const newEmail = parsed.data.email;
   const clash = await prisma.user.findUnique({ where: { email: newEmail } });
   if (clash) return { ok: false, error: "taken" };
+
+  // Record cooldown only after validation passes so typos/taken addresses don't lock the user out.
+  lastEmailReqAt.set(userId, now);
+  if (lastEmailReqAt.size > 1000) {
+    for (const [k, ts] of lastEmailReqAt) {
+      if (now - ts >= EMAIL_REQ_COOLDOWN_MS) lastEmailReqAt.delete(k);
+    }
+  }
 
   // A short, human-typeable 6-digit code, mailed to the NEW address (proof the
   // user controls it) and never handed to the client.
@@ -191,20 +212,35 @@ export async function confirmEmailChange(
     orderBy: { createdAt: "desc" },
   });
   if (!record || record.token !== token || record.expiresAt < new Date()) {
+    // Attempt tracking to prevent brute-forcing the 6-digit code
+    const attempts = (confirmAttempts.get(userId) ?? 0) + 1;
+    if (attempts >= MAX_CONFIRM_ATTEMPTS) {
+      confirmAttempts.delete(userId);
+      await prisma.emailChangeToken.deleteMany({ where: { userId } });
+    } else {
+      confirmAttempts.set(userId, attempts);
+    }
     return { ok: false, error: "invalidToken" };
   }
 
-  await prisma.$transaction([
-    // The mailed code just proved control of the new address, so the account is
-    // verified by that proof and not by this form: leaving `emailVerified` empty
-    // (or `verifyEmail` set) after a successful change would be a lie that locks
-    // the user out at `authorize()`.
-    prisma.user.update({
-      where: { id: userId },
-      data: { email: record.newEmail, emailVerified: new Date(), verifyEmail: false },
-    }),
-    prisma.emailChangeToken.delete({ where: { id: record.id } }),
-  ]);
+  confirmAttempts.delete(userId);
+
+  try {
+    await prisma.$transaction([
+      // The mailed code just proved control of the new address, so the account is
+      // verified by that proof and not by this form: leaving `emailVerified` empty
+      // (or `verifyEmail` set) after a successful change would be a lie that locks
+      // the user out at `authorize()`.
+      prisma.user.update({
+        where: { id: userId },
+        data: { email: record.newEmail, emailVerified: new Date(), verifyEmail: false },
+      }),
+      prisma.emailChangeToken.delete({ where: { id: record.id } }),
+    ]);
+  } catch {
+    // Another account may have claimed the same address between request and confirm.
+    return { ok: false, error: "taken" };
+  }
   await revalidateDashboard();
   return { ok: true };
 }

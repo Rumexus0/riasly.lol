@@ -32,9 +32,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }));
 
   // Join Profile only for its @updatedAt timestamp; a user without a Profile row
-  // still gets listed, just without a lastModified hint.
+  // still gets listed, just without a lastModified hint. Cap at 50k per sitemap standard.
   const users = await prisma.user.findMany({
     where: { handle: { not: null } },
+    take: 50000,
     select: { handle: true, profile: { select: { updatedAt: true } } },
   });
 

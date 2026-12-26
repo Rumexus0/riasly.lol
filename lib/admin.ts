@@ -19,13 +19,16 @@ export function isAdminEmail(email: string | null | undefined): boolean {
   return ADMIN_EMAILS.has(email.toLowerCase());
 }
 
-/** Authoritative: reads the stored email, not the JWT claim a provider gave us. */
+/** Authoritative: reads the stored email, not the JWT claim a provider gave us.
+ * Also strictly requires the email to be verified before granting admin rights.
+ */
 export async function isAdminUserId(
   userId: string | null | undefined
 ): Promise<boolean> {
   if (!userId || ADMIN_EMAILS.size === 0) return false;
   const user = await prisma.user
-    .findUnique({ where: { id: userId }, select: { email: true } })
+    .findUnique({ where: { id: userId }, select: { email: true, emailVerified: true } })
     .catch(() => null);
+  if (!user?.emailVerified) return false;
   return isAdminEmail(user?.email);
 }

@@ -3,6 +3,7 @@
 import { z } from "zod";
 import bcrypt from "bcryptjs";
 import { AuthError } from "next-auth";
+import { headers } from "next/headers";
 
 import { prisma } from "@/lib/db";
 import { signIn } from "@/auth";
@@ -10,6 +11,34 @@ import { safeInternalPath } from "@/lib/auth-session";
 import { issueLoginOtp } from "@/lib/login-otp";
 import { setVerifyCookie } from "@/lib/verify-cookie";
 import type { AuthResult } from "./auth";
+
+// Dummy hash used to balance timing when an email does not exist (mitigates timing attacks)
+const DUMMY_BCRYPT_HASH = "$2a$10$wEkg1WvI2Z2yNf3z2d8Zne76n7c4gT.pD9H98Y/o5Y78D1Yl1n4cO";
+
+// Rate limiting for login & probe endpoints (sliding window per IP)
+const LOGIN_WINDOW_MS = 15 * 60 * 1000;
+const MAX_LOGIN_PER_WINDOW = 20;
+const loginIpAttempts = new Map<string, number[]>();
+
+async function getClientIp(): Promise<string> {
+  const h = await headers();
+  return (h.get("x-forwarded-for")?.split(",")[0] ?? h.get("x-real-ip") ?? "unknown").trim();
+}
+
+function isLoginRateLimited(ip: string): boolean {
+  const now = Date.now();
+  const timestamps = (loginIpAttempts.get(ip) ?? []).filter((t) => now - t < LOGIN_WINDOW_MS);
+  timestamps.push(now);
+  loginIpAttempts.set(ip, timestamps);
+  if (loginIpAttempts.size > 1000) {
+    for (const [k, arr] of loginIpAttempts) {
+      const alive = arr.filter((t) => now - t < LOGIN_WINDOW_MS);
+      if (alive.length) loginIpAttempts.set(k, alive);
+      else loginIpAttempts.delete(k);
+    }
+  }
+  return timestamps.length > MAX_LOGIN_PER_WINDOW;
+}
 
 const schema = z.object({
   email: z.string().trim().toLowerCase().email(),
@@ -21,6 +50,11 @@ export async function loginUser(
   _prev: AuthResult | null,
   formData: FormData
 ): Promise<AuthResult> {
+  const ip = await getClientIp();
+  if (isLoginRateLimited(ip)) {
+    return { ok: false, error: "tooMany" };
+  }
+
   const parsed = schema.safeParse({
     email: formData.get("email"),
     password: formData.get("password"),
@@ -71,9 +105,12 @@ export async function loginUser(
     if (error instanceof AuthError) {
       return { ok: false, error: "invalidCredentials" };
     }
+    // Successful sign-in triggers NEXT_REDIRECT; clear failed attempt counter for this IP.
+    loginIpAttempts.delete(ip);
     throw error; // successful redirect
   }
 
+  loginIpAttempts.delete(ip);
   return { ok: true };
 }
 
@@ -93,6 +130,9 @@ export async function probeMfaRequired(
   email: string,
   password: string
 ): Promise<MfaProbe> {
+  const ip = await getClientIp();
+  if (isLoginRateLimited(ip)) return { mfa: false };
+
   const parsed = z
     .object({
       email: z.string().trim().toLowerCase().email(),
@@ -107,10 +147,16 @@ export async function probeMfaRequired(
       select: { passwordHash: true, twoFactorEnabled: true },
     })
     .catch(() => null);
-  if (!user || !user.passwordHash || !user.twoFactorEnabled) return { mfa: false };
+
+  // If user doesn't exist or has no passwordHash, run dummy bcrypt compare
+  // to avoid timing-based account enumeration.
+  if (!user || !user.passwordHash) {
+    await bcrypt.compare(parsed.data.password, DUMMY_BCRYPT_HASH);
+    return { mfa: false };
+  }
 
   const valid = await bcrypt.compare(parsed.data.password, user.passwordHash);
-  return { mfa: valid };
+  return { mfa: valid && user.twoFactorEnabled };
 }
 
 /**
@@ -124,6 +170,9 @@ export async function sendLoginOtp(
   email: string,
   password: string
 ): Promise<{ ok: boolean }> {
+  const ip = await getClientIp();
+  if (isLoginRateLimited(ip)) return { ok: false };
+
   const parsed = z
     .object({
       email: z.string().trim().toLowerCase().email(),
@@ -139,6 +188,7 @@ export async function sendLoginOtp(
     })
     .catch(() => null);
   if (!user || !user.passwordHash || !user.twoFactorEnabled || !user.email) {
+    await bcrypt.compare(parsed.data.password, DUMMY_BCRYPT_HASH);
     return { ok: false };
   }
 

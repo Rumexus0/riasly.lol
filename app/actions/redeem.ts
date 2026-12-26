@@ -12,12 +12,36 @@ export type RedeemResult = {
   error?: "invalid" | "used" | "needLogin";
 };
 
+// Anti-bruteforce: limit redemption attempts per user
+const REDEEM_WINDOW_MS = 60 * 1000;
+const MAX_REDEEM_PER_WINDOW = 5;
+const redeemAttempts = new Map<string, number[]>();
+
+function isRedeemRateLimited(userId: string): boolean {
+  const now = Date.now();
+  const timestamps = (redeemAttempts.get(userId) ?? []).filter((t) => now - t < REDEEM_WINDOW_MS);
+  timestamps.push(now);
+  redeemAttempts.set(userId, timestamps);
+  if (redeemAttempts.size > 1000) {
+    for (const [k, arr] of redeemAttempts) {
+      const alive = arr.filter((t) => now - t < REDEEM_WINDOW_MS);
+      if (alive.length) redeemAttempts.set(k, alive);
+      else redeemAttempts.delete(k);
+    }
+  }
+  return timestamps.length > MAX_REDEEM_PER_WINDOW;
+}
+
 export async function redeemCode(
   _prev: RedeemResult | null,
   formData: FormData
 ): Promise<RedeemResult> {
   const userId = await getVerifiedSessionUserId();
   if (!userId) return { ok: false, error: "needLogin" };
+
+  if (isRedeemRateLimited(userId)) {
+    return { ok: false, error: "invalid" };
+  }
 
   const parsed = z
     .object({ code: z.string().trim().min(3).max(64) })
@@ -35,16 +59,24 @@ export async function redeemCode(
     return { ok: false, error: "invalid" };
 
   try {
-    await prisma.$transaction([
-      prisma.redeemCode.update({
-        where: { id: record.id },
+    await prisma.$transaction(async (tx) => {
+      // Atomic compare-and-swap: only redeem if still unused and not expired.
+      const res = await tx.redeemCode.updateMany({
+        where: {
+          id: record.id,
+          usedById: null,
+          OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
+        },
         data: { usedById: userId },
-      }),
-      prisma.user.update({
+      });
+      if (res.count === 0) {
+        throw new Error("ALREADY_USED");
+      }
+      await tx.user.update({
         where: { id: userId },
         data: { plan: "PREMIUM" },
-      }),
-    ]);
+      });
+    });
   } catch {
     return { ok: false, error: "used" };
   }

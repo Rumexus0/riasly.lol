@@ -7,7 +7,7 @@ import Button from "./ui/Button";
 import LanguageSwitcher from "./LanguageSwitcher";
 import Logo from "./Logo";
 
-export default function Navbar() {
+export default function Navbar({ isLoggedIn = false }: { isLoggedIn?: boolean }) {
   const [open, setOpen] = useState(false);
   const t = useTranslations("nav");
 
@@ -38,12 +38,20 @@ export default function Navbar() {
         </nav>
 
         <div className="hidden items-center gap-2 md:flex">
-          <Button href="/login" variant="secondary" size="md">
-            {t("login")}
-          </Button>
-          <Button href="/signup" variant="primary" size="md">
-            {t("signup")}
-          </Button>
+          {isLoggedIn ? (
+            <Button href="/dashboard" variant="primary" size="md">
+              {t("dashboard")}
+            </Button>
+          ) : (
+            <>
+              <Button href="/login" variant="secondary" size="md">
+                {t("login")}
+              </Button>
+              <Button href="/signup" variant="primary" size="md">
+                {t("signup")}
+              </Button>
+            </>
+          )}
         </div>
 
         <button
@@ -83,12 +91,20 @@ export default function Navbar() {
               ))}
             </div>
             <div className="mt-4 flex flex-col gap-3">
-              <Button href="/login" variant="secondary" size="md">
-                {t("login")}
-              </Button>
-              <Button href="/signup" variant="primary" size="md">
-                {t("signup")}
-              </Button>
+              {isLoggedIn ? (
+                <Button href="/dashboard" variant="primary" size="md">
+                  {t("dashboard")}
+                </Button>
+              ) : (
+                <>
+                  <Button href="/login" variant="secondary" size="md">
+                    {t("login")}
+                  </Button>
+                  <Button href="/signup" variant="primary" size="md">
+                    {t("signup")}
+                  </Button>
+                </>
+              )}
             </div>
             <LanguageSwitcher
               label="Language"

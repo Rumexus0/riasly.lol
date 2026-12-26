@@ -240,7 +240,7 @@
     "subtitle": "Hesabına bağlı e-postayı gir, senin için bir sıfırlama bağlantısı oluşturalım.",
     "emailLabel": "E-posta",
     "submit": "Sıfırlama bağlantısı gönder",
-    "sentNote": "Bu e-posta varsa, sıfırlama bağlantısı aşağıda hazır.",
+    "sentNote": "Bu e-posta ile kayıtlı bir hesap varsa, gelen kutuna bir sıfırlama bağlantısı gönderildi.",
     "resetLink": "Sıfırlama bağlantın",
     "invalidEmail": "Geçerli bir e-posta adresi gir.",
     "noAccount": "Bu e-posta için hesap bulunamadı.",

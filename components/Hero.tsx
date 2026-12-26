@@ -5,8 +5,9 @@ import Reveal from "./motion/Reveal";
 import DashboardMockup from "./mockups/DashboardMockup";
 import ProfileMockup from "./mockups/ProfileMockup";
 
-export default async function Hero() {
+export default async function Hero({ isLoggedIn = false }: { isLoggedIn?: boolean }) {
   const t = await getTranslations("hero");
+  const tNav = await getTranslations("nav");
 
   return (
     <section id="top" className="relative overflow-hidden">
@@ -49,9 +50,15 @@ export default async function Hero() {
 
         <Reveal delay={0.15}>
           <div className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
-            <Button href="/signup" variant="primary" size="lg">
-              {t("signUpFree")}
-            </Button>
+            {isLoggedIn ? (
+              <Button href="/dashboard" variant="primary" size="lg">
+                {tNav("dashboard")}
+              </Button>
+            ) : (
+              <Button href="/signup" variant="primary" size="lg">
+                {t("signUpFree")}
+              </Button>
+            )}
             <Button href="#pricing" variant="secondary" size="lg">
               {t("viewPricing")}
             </Button>
