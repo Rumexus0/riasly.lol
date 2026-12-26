@@ -7,12 +7,11 @@ import { headers } from "next/headers";
 import { prisma } from "./db";
 import { getVerifiedSessionUserId } from "./auth-session";
 
-// Custom (user-uploaded) backgrounds require an account older than this many
-// days. Override with CUSTOM_BG_MIN_ACCOUNT_DAYS; the check itself lives in
-// getCustomBackgroundEligibility so UI and server share one rule.
+// Custom (user-uploaded) backgrounds account-age gate (disabled by default: 0).
+// Set CUSTOM_BG_MIN_ACCOUNT_DAYS > 0 if you want to require older accounts.
 export const MIN_ACCOUNT_AGE_DAYS = (() => {
   const raw = Number(process.env.CUSTOM_BG_MIN_ACCOUNT_DAYS);
-  return Number.isFinite(raw) && raw >= 0 ? Math.floor(raw) : 7;
+  return Number.isFinite(raw) && raw >= 0 ? Math.floor(raw) : 0;
 })();
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -21,11 +20,13 @@ export type BackgroundEligibility = { allowed: boolean; daysLeft: number };
 
 /**
  * Whether this account may set a self-uploaded video/GIF as its background.
- * Fail-closed: an unknown user is treated as locked.
+ * Returns immediately when the gate is disabled (0 days).
  */
 export async function getCustomBackgroundEligibility(
   userId: string
 ): Promise<BackgroundEligibility> {
+  if (MIN_ACCOUNT_AGE_DAYS === 0) return { allowed: true, daysLeft: 0 };
+
   const user = await prisma.user
     .findUnique({ where: { id: userId }, select: { createdAt: true } })
     .catch(() => null);
