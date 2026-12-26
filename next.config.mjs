@@ -45,6 +45,12 @@ const CSP_REPORT_ONLY = [
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  // Vercel doesn't ship the gitignored public/templates 4K renders; expose a
+  // single build-time flag so lib/backgrounds.ts serves the original CDN artwork
+  // on both server and client instead of 404ing local /templates/* paths.
+  env: {
+    NEXT_PUBLIC_REMOTE_TEMPLATES: process.env.VERCEL ? "1" : "",
+  },
   // No bottom-left dev indicator. It is a dev-only affordance and never reaches a
   // visitor, but it does sit on top of every local screenshot and gallery render,
   // so the pill is switched off rather than cropped afterwards.

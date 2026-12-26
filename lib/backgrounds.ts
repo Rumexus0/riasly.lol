@@ -264,8 +264,10 @@ const SEEDS: Seed[] = [
 // moves a template onto its 4K render: an entry with facts serves the local loop
 // (and is therefore animated by its own pixels), an entry without them still
 // serves the external artwork, so the gallery works at every point of a rollout.
+const USE_REMOTE_TEMPLATES = process.env.NEXT_PUBLIC_REMOTE_TEMPLATES === "1";
+
 export const templates: Template[] = SEEDS.map((seed) => {
-  const fact = TEMPLATE_FACTS[seed.id];
+  const fact = USE_REMOTE_TEMPLATES ? undefined : TEMPLATE_FACTS[seed.id];
   if (fact) {
     return {
       ...seed,
