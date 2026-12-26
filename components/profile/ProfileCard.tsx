@@ -349,8 +349,10 @@ export default function ProfileCard({
       </div>
 
       {extra && (
-        <div className="flex items-center gap-3 border-t border-white/10 py-2.5 pl-3 pr-3">
-          <span className="min-w-0 flex-1">
+        <div className="flex items-center gap-3 border-t border-white/10 py-2.5 pl-2.5 pr-3 text-left">
+          {/* Spacer matching the upper avatar width so text aligns on the exact same vertical axis */}
+          <span aria-hidden className="w-12 shrink-0" />
+          <span className="min-w-0 flex-1 text-left">
             <span className="block truncate text-[13px] text-softwhite/90">
               {extraIsMusic ? (
                 tp("listeningTo", { track: extra.details ?? extra.name })
@@ -368,31 +370,31 @@ export default function ProfileCard({
             )}
             {extra.start && <ElapsedTimer startMs={extra.start} />}
           </span>
-          <span className="relative h-12 w-12 shrink-0">
-            <span className="flex h-12 w-12 items-center justify-center rounded-xl border border-white/15 bg-white/[0.04] p-1">
+          <span className="relative h-16 w-16 shrink-0">
+            <span className="flex h-16 w-16 items-center justify-center rounded-2xl border border-white/15 bg-white/[0.04] p-1.5">
               {extraIsMusic && !extraTileUrl ? (
                 <span
                   aria-hidden
-                  className="flex h-8 w-8 items-center justify-center rounded-full bg-[#1DB954]"
+                  className="flex h-11 w-11 items-center justify-center rounded-full bg-[#1DB954]"
                 >
-                  <svg viewBox="0 0 24 24" className="h-4 w-4" fill="#0b0b0f">
+                  <svg viewBox="0 0 24 24" className="h-6 w-6" fill="#0b0b0f">
                     <path d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.52 17.34c-.24.36-.66.48-1.02.3-1.26-.78-2.82-1.02-4.68-.54-.36.12-.72-.12-.84-.48s.12-.72.48-.84c2.1-.6 3.9-.3 5.34.6.36.18.54.6.36.96zm1.44-3.3c-.3.48-.9.66-1.32.42-1.56-.96-3.96-1.2-5.82-.66-.6.18-1.2-.18-1.32-.72-.18-.6.18-1.2.72-1.32 2.28-.66 5.1-.36 7.02.84.48.3.66.96.42 1.44zm.12-3.36C17.04 9.42 13.8 9.3 11.7 9.84c-.78.24-1.62-.24-1.8-1.02-.24-.78.24-1.62 1.02-1.8 2.52-.66 6.3-.48 8.76 1.02.72.42.9 1.38.42 2.04-.36.6-1.32.78-1.98.3z" />
                   </svg>
                 </span>
               ) : (
-                <SocialIcon platform="Discord" className="h-5 w-5 text-[#5865F2]" />
+                <SocialIcon platform="Discord" className="h-7 w-7 text-[#5865F2]" />
               )}
               {extraTileUrl && (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
                   src={extraTileUrl}
                   alt=""
-                  width={48}
-                  height={48}
+                  width={64}
+                  height={64}
                   loading="lazy"
                   decoding="async"
                   referrerPolicy="no-referrer"
-                  className="relative h-full w-full rounded-lg object-contain"
+                  className="relative h-full w-full rounded-xl object-contain"
                   onError={(e) => {
                     e.currentTarget.style.display = "none";
                   }}
@@ -404,12 +406,12 @@ export default function ProfileCard({
               <img
                 src={extraCornerUrl}
                 alt=""
-                width={18}
-                height={18}
+                width={24}
+                height={24}
                 loading="lazy"
                 decoding="async"
                 referrerPolicy="no-referrer"
-                className="absolute -bottom-1 -right-1 h-[18px] w-[18px] rounded-full object-cover ring-2 ring-[color:var(--panel-card)]"
+                className="absolute -bottom-1 -right-1 h-6 w-6 rounded-full object-cover ring-2 ring-[color:var(--panel-card)]"
                 onError={(e) => {
                   e.currentTarget.style.display = "none";
                 }}
