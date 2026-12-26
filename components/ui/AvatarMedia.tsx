@@ -45,7 +45,7 @@ export default function AvatarMedia({
   if (video) {
     return (
       <video
-        className="h-full w-full object-cover"
+        className="h-full w-full object-cover object-[50%_20%]"
         src={src}
         autoPlay
         muted
@@ -65,7 +65,7 @@ export default function AvatarMedia({
     <img
       src={src}
       alt=""
-      className="h-full w-full object-cover"
+      className="h-full w-full object-cover object-[50%_20%]"
       onError={() => setFailed(true)}
     />
   );

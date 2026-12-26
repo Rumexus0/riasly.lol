@@ -348,7 +348,7 @@ export default function ProfileStage(props: ProfileStageProps) {
         >
           {isVideo ? (
             <video
-              className="h-full w-full bg-nearblack object-cover"
+              className="h-full w-full bg-nearblack object-cover object-[50%_25%]"
               autoPlay
               muted
               playsInline
@@ -402,7 +402,7 @@ export default function ProfileStage(props: ProfileStageProps) {
               // picked, so this drift is OUR decoration — which is why it obeys the
               // visitor's motion choice instead of running forever like the loop
               // layer above.
-              className={`h-full w-full bg-cover bg-center ${motionCls}`}
+              className={`h-full w-full bg-cover bg-[50%_25%] ${motionCls}`}
               style={{ backgroundImage: `url(${bgUrl})` }}
             />
           )}

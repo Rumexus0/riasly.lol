@@ -146,7 +146,12 @@ function MediaTile({
     return (
       <div ref={wrapRef} className="h-full w-full">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={url} alt={alt} loading="lazy" className="h-full w-full object-cover" />
+        <img
+          src={url}
+          alt={alt}
+          loading="lazy"
+          className="h-full w-full object-cover object-[50%_20%]"
+        />
       </div>
     );
   }
@@ -172,7 +177,7 @@ function MediaTile({
   return (
     <div ref={wrapRef} className="h-full w-full">
       <video
-        className="h-full w-full object-cover"
+        className="h-full w-full object-cover object-[50%_20%]"
         src={firstFrameSrc(url)}
         muted
         playsInline
@@ -421,9 +426,19 @@ export default function CustomTemplateCard({
       {/* Live preview of the currently applied background */}
       <div className="relative mb-4 h-40 w-full overflow-hidden rounded-card border border-white/10 bg-nearblack">
         {currentBannerUrl && isVideoSrc(currentBannerUrl) ? (
-          <video
-            className="h-full w-full object-cover"
-            src={currentBannerUrl}
+          <>
+            <video
+              aria-hidden
+              className="pointer-events-none absolute inset-0 h-full w-full scale-110 object-cover opacity-35 blur-xl"
+              src={currentBannerUrl}
+              muted
+              loop
+              playsInline
+              preload="metadata"
+            />
+            <video
+              className="relative z-10 h-full w-full object-contain"
+              src={currentBannerUrl}
             autoPlay
             muted
             loop
@@ -455,11 +470,19 @@ export default function CustomTemplateCard({
               }
             }}
           />
+          </>
         ) : currentBannerUrl ? (
-          <div
-            className="h-full w-full bg-cover bg-center"
-            style={{ backgroundImage: `url(${currentBannerUrl})` }}
-          />
+          <>
+            <div
+              aria-hidden
+              className="pointer-events-none absolute inset-0 h-full w-full scale-110 bg-cover bg-center opacity-35 blur-xl"
+              style={{ backgroundImage: `url(${currentBannerUrl})` }}
+            />
+            <div
+              className="relative z-10 h-full w-full bg-contain bg-center bg-no-repeat"
+              style={{ backgroundImage: `url(${currentBannerUrl})` }}
+            />
+          </>
         ) : (
           <div className="flex h-full w-full items-center justify-center bg-brandgrad [background-size:300%_300%] animate-gradient-pan">
             <span className="rounded-pill bg-nearblack/50 px-3 py-1 text-xs text-softwhite backdrop-blur">
