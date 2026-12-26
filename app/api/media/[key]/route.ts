@@ -5,7 +5,7 @@ import { createReadStream } from "node:fs";
 
 import { prisma } from "@/lib/db";
 import { isAllowedInlineMediaMime, isOwnMediaPath } from "@/lib/media-kind";
-import { uploadDir } from "@/lib/storage";
+import { blobPathFor, isBlobStorageEnabled, uploadDir } from "@/lib/storage";
 
 export const runtime = "nodejs";
 
@@ -97,6 +97,27 @@ export async function GET(
   if (file.isPrivate) return new NextResponse("Forbidden", { status: 403 });
   if (!isAllowedInlineMediaMime(file.mime)) {
     return new NextResponse("Unsupported media type", { status: 415 });
+  }
+
+  if (isBlobStorageEnabled()) {
+    const { get } = await import("@vercel/blob");
+    const etag = `W/"${file.storageKey}"`;
+    if (request.headers.get("if-none-match") === etag) {
+      return new NextResponse(null, { status: 304, headers: { ETag: etag } });
+    }
+    const result = await get(blobPathFor(file.storageKey), { access: "private" }).catch(
+      () => null
+    );
+    if (!result || result.statusCode !== 200 || !result.stream) {
+      return new NextResponse("File missing", { status: 410 });
+    }
+    return new NextResponse(result.stream, {
+      status: 200,
+      headers: {
+        ...baseHeaders({ mime: file.mime, etag }),
+        "Content-Length": String(result.blob.size),
+      },
+    });
   }
 
   const dir = uploadDir();

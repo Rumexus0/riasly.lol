@@ -5,7 +5,7 @@ import { createReadStream } from "node:fs";
 
 import { auth } from "@/auth";
 import { prisma } from "@/lib/db";
-import { uploadDir } from "@/lib/storage";
+import { blobPathFor, isBlobStorageEnabled, uploadDir } from "@/lib/storage";
 
 export const runtime = "nodejs";
 
@@ -45,6 +45,31 @@ export async function GET(
     }
   }
 
+  const baseHeaders = {
+    "Content-Type": file.mime || "application/octet-stream",
+    // nosniff is what makes the stored mime a statement instead of a suggestion:
+    // without it a browser that guesses "this looks like HTML" would execute bytes
+    // we promised to only hand over as a download.
+    "X-Content-Type-Options": "nosniff",
+    "Content-Disposition": contentDisposition(file.name),
+    "Content-Length": String(file.size),
+    "Cache-Control": "no-store",
+  };
+
+  if (isBlobStorageEnabled()) {
+    const { get } = await import("@vercel/blob");
+    const result = await get(blobPathFor(file.storageKey), { access: "private" }).catch(
+      () => null
+    );
+    if (!result || result.statusCode !== 200 || !result.stream) {
+      return new NextResponse("File missing", { status: 410 });
+    }
+    void prisma.fileAsset
+      .update({ where: { id }, data: { downloadCount: { increment: 1 } } })
+      .catch(() => {});
+    return new NextResponse(result.stream, { headers: baseHeaders });
+  }
+
   const dir = uploadDir();
   const filePath = path.join(dir, path.basename(file.storageKey)); // basename guards traversal
 
@@ -61,15 +86,6 @@ export async function GET(
 
   const stream = createReadStream(filePath);
   return new NextResponse(stream as unknown as ReadableStream, {
-    headers: {
-      "Content-Type": file.mime || "application/octet-stream",
-      // nosniff is what makes the stored mime a statement instead of a suggestion:
-      // without it a browser that guesses "this looks like HTML" would execute bytes
-      // we promised to only hand over as a download.
-      "X-Content-Type-Options": "nosniff",
-      "Content-Disposition": contentDisposition(file.name),
-      "Content-Length": String(file.size),
-      "Cache-Control": "no-store",
-    },
+    headers: baseHeaders,
   });
 }

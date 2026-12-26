@@ -26,6 +26,20 @@ export function uploadDir(): string {
 }
 
 /**
+ * True when Vercel Blob private storage is configured (used on Vercel /
+ * serverless deployments where the local filesystem is ephemeral). When unset,
+ * the app uses local disk under `uploadDir()` with zero behavior change.
+ */
+export function isBlobStorageEnabled(): boolean {
+  return Boolean(process.env.BLOB_READ_WRITE_TOKEN || process.env.BLOB_STORE_ID);
+}
+
+/** Deterministic private pathname inside the Vercel Blob store. */
+export function blobPathFor(storageKey: string): string {
+  return `uploads/${path.basename(storageKey)}`;
+}
+
+/**
  * Extensions a browser would execute or render instead of download. The stored key
  * keeps a real (harmless) extension so `ensureMediaKey` and the media-kind matchers
  * keep working, but anything on this list is rewritten to `.bin`: the download

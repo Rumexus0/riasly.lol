@@ -14,7 +14,13 @@ import {
   isAllowedCursorMime,
   isAllowedSoundMime,
 } from "@/lib/media-kind";
-import { overUploadQuota, safeExtFor, uploadDir } from "@/lib/storage";
+import {
+  blobPathFor,
+  isBlobStorageEnabled,
+  overUploadQuota,
+  safeExtFor,
+  uploadDir,
+} from "@/lib/storage";
 
 export const runtime = "nodejs";
 
@@ -72,20 +78,29 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "quota" }, { status: 507 });
   }
 
-  const dir = uploadDir();
-  await fs.mkdir(dir, { recursive: true });
-
   // Never trust the client filename for the on-disk path: generate a random key and
   // take only a cleaned extension from the name (safeExtFor collapses anything a
   // browser would execute, .html or .svg, onto .bin).
   const storageKey = `${randomUUID()}${safeExtFor(file.name)}`;
 
-  // Stream file chunks directly to disk instead of buffering the whole payload in memory
-  const writeStream = createWriteStream(path.join(dir, storageKey));
-  await pipeline(
-    Readable.fromWeb(file.stream() as Parameters<typeof Readable.fromWeb>[0]),
-    writeStream
-  );
+  if (isBlobStorageEnabled()) {
+    const { put } = await import("@vercel/blob");
+    await put(blobPathFor(storageKey), file, {
+      access: "private",
+      contentType: file.type || "application/octet-stream",
+      addRandomSuffix: false,
+      multipart: file.size > 4 * 1024 * 1024,
+    });
+  } else {
+    const dir = uploadDir();
+    await fs.mkdir(dir, { recursive: true });
+    // Stream file chunks directly to disk instead of buffering the whole payload in memory
+    const writeStream = createWriteStream(path.join(dir, storageKey));
+    await pipeline(
+      Readable.fromWeb(file.stream() as Parameters<typeof Readable.fromWeb>[0]),
+      writeStream
+    );
+  }
 
   const isPrivate = form.get("isPrivate") === "on" || form.get("isPrivate") === "true";
 

@@ -23,7 +23,7 @@ import {
   TEMPLATE_ASSET_RE,
 } from "@/lib/media-kind";
 import { getCustomBackgroundEligibility } from "@/lib/profile";
-import { uploadDir } from "@/lib/storage";
+import { blobPathFor, isBlobStorageEnabled, uploadDir } from "@/lib/storage";
 import {
   normalizeStyleFields,
   normalizeDiscordWidgetFields,
@@ -326,11 +326,24 @@ async function ensureMediaKey(file: {
     return isOwnMediaPath(mediaPathFor(expected)) ? expected : null;
   }
 
-  const dir = uploadDir();
-  try {
-    await fs.rename(path.join(dir, current), path.join(dir, expected));
-  } catch {
-    return null; // bytes already gone -> caller reports "missing"
+  if (isBlobStorageEnabled()) {
+    const { rename } = await import("@vercel/blob");
+    try {
+      await rename(blobPathFor(current), blobPathFor(expected), {
+        access: "private",
+        contentType: file.mime || "application/octet-stream",
+        addRandomSuffix: false,
+      });
+    } catch {
+      return null; // bytes already gone -> caller reports "missing"
+    }
+  } else {
+    const dir = uploadDir();
+    try {
+      await fs.rename(path.join(dir, current), path.join(dir, expected));
+    } catch {
+      return null; // bytes already gone -> caller reports "missing"
+    }
   }
   await prisma.fileAsset
     .update({ where: { id: file.id }, data: { storageKey: expected } })
@@ -369,9 +382,14 @@ async function releaseUnusedMedia(
   if (!stale || stale.ownerId !== userId || stale.downloadCount > 0) return;
 
   await prisma.fileAsset.delete({ where: { id: stale.id } }).catch(() => {});
-  await fs
-    .unlink(path.join(uploadDir(), path.basename(previousKey)))
-    .catch(() => {});
+  if (isBlobStorageEnabled()) {
+    const { del } = await import("@vercel/blob");
+    await del(blobPathFor(previousKey)).catch(() => {});
+  } else {
+    await fs
+      .unlink(path.join(uploadDir(), path.basename(previousKey)))
+      .catch(() => {});
+  }
 }
 
 async function revalidateProfile(userId: string): Promise<void> {
@@ -909,8 +927,13 @@ export async function deleteFile(id: string): Promise<ActionResult> {
 
   await prisma.fileAsset.delete({ where: { id: file.id } });
 
-  const dir = uploadDir();
-  await fs.unlink(path.join(dir, file.storageKey)).catch(() => {});
+  if (isBlobStorageEnabled()) {
+    const { del } = await import("@vercel/blob");
+    await del(blobPathFor(file.storageKey)).catch(() => {});
+  } else {
+    const dir = uploadDir();
+    await fs.unlink(path.join(dir, file.storageKey)).catch(() => {});
+  }
 
   const url = mediaPathFor(file.storageKey);
   const cleared: {
