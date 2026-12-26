@@ -10,15 +10,15 @@ export const metadata: Metadata = {
   // relative og:image/href values, so a link posted to Discord or X previews blank.
   // appOrigin() is the same canonical-origin fallback the Twitch embed parent uses.
   metadataBase: new URL(appOrigin()),
-  title: "riasly — Everything you want, right here.",
+  title: "riasly — One link for everything you do.",
   description:
-    "Customizable link-in-bio pages and fast, secure file hosting for creators and gamers. Claim your riasly handle today.",
-  keywords: ["riasly", "link in bio", "file hosting", "creator", "profile"],
+    "Custom bio pages, live Discord presence, widgets, and private file hosting — all free behind one clean handle.",
+  keywords: ["riasly", "link in bio", "file hosting", "creator", "profile", "discord"],
   authors: [{ name: "riasly" }],
   openGraph: {
-    title: "riasly — Everything you want, right here.",
+    title: "riasly — One link for everything you do.",
     description:
-      "Customizable link pages and fast, secure file hosting. Sign up for free.",
+      "Custom bio pages, live Discord presence, rich embeds and private file hosting. Claim your handle for free.",
     type: "website",
     // The image is produced by app/opengraph-image.tsx; Next wires the absolute URL
     // in via metadataBase, so it is intentionally not hard-coded here.
@@ -26,14 +26,14 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "riasly — Everything you want, right here.",
+    title: "riasly — One link for everything you do.",
     description:
-      "Customizable link pages and fast, secure file hosting. Sign up for free.",
+      "Custom bio pages, live Discord presence, rich embeds and private file hosting. Claim your handle for free.",
   },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0A0A0A",
+  themeColor: "#8B5CF6",
   width: "device-width",
   initialScale: 1,
 };
