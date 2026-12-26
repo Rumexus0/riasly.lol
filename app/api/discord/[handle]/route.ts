@@ -46,6 +46,23 @@ export async function GET(
   }
 
   const presence = await getLivePresence(identity.id);
+  if (presence?.activity) {
+    const [primaryIcon, secondaryIcon] = await Promise.all([
+      !presence.activity.largeAsset && !presence.activity.assetName && presence.activity.appId
+        ? resolveAppIcon(presence.activity.appId)
+        : Promise.resolve(null),
+      presence.activity.secondary &&
+      !presence.activity.secondary.largeAsset &&
+      !presence.activity.secondary.assetName &&
+      presence.activity.secondary.appId
+        ? resolveAppIcon(presence.activity.secondary.appId)
+        : Promise.resolve(null),
+    ]);
+    if (primaryIcon) presence.activity.iconUrl = primaryIcon;
+    if (secondaryIcon && presence.activity.secondary) {
+      presence.activity.secondary.iconUrl = secondaryIcon;
+    }
+  }
 
   // Privacy: the browser gets ONE representative server, never the owner's whole
   // guild list. `guilds` and the server-only `identityGuildId` are destructured
@@ -89,4 +106,42 @@ function pickGuild(
     guilds[0] ??
     null;
   return guild ? { id: guild.id, name: guild.name, iconUrl: guild.iconUrl } : null;
+}
+
+const APP_ICON_TTL_MS = 60 * 60 * 1000;
+const appIconCache = new Map<string, { url: string | null; at: number }>();
+
+/**
+ * Fallback icon lookup for games that send `appId` without `assets.large_image`
+ * (League of Legends, Roblox, Valorant, etc.). Uses Discord's public RPC route
+ * and caches results for 1 hour. Never throws.
+ */
+async function resolveAppIcon(appId: string): Promise<string | null> {
+  if (!/^[0-9]{15,20}$/.test(appId)) return null;
+  const now = Date.now();
+  const hit = appIconCache.get(appId);
+  if (hit && now - hit.at < APP_ICON_TTL_MS) return hit.url;
+
+  try {
+    const res = await fetch(`https://discord.com/api/v10/applications/${appId}/rpc`, {
+      signal: AbortSignal.timeout(2500),
+      cache: "no-store",
+    });
+    if (!res.ok) {
+      appIconCache.set(appId, { url: null, at: now });
+      return null;
+    }
+    const json = (await res.json()) as { icon?: unknown };
+    const icon = typeof json.icon === "string" && /^[a-zA-Z0-9_]+$/.test(json.icon)
+      ? json.icon
+      : null;
+    const url = icon
+      ? `https://cdn.discordapp.com/app-icons/${appId}/${icon}.png?size=128`
+      : null;
+    if (appIconCache.size > 500) appIconCache.clear();
+    appIconCache.set(appId, { url, at: now });
+    return url;
+  } catch {
+    return null;
+  }
 }

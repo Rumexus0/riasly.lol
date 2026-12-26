@@ -28,6 +28,8 @@ export type LivePresenceActivity = {
   smallAsset: string | null;
   /** Server the activity is happening in, when Discord reported one; else null. */
   guildId: string | null;
+  /** Resolved public app icon URL when `largeAsset` is absent (set by API route). */
+  iconUrl?: string | null;
   /** Optional second simultaneous activity (e.g. Spotify alongside VS Code). */
   secondary?: Omit<LivePresenceActivity, "secondary"> | null;
 };

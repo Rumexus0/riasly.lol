@@ -213,6 +213,7 @@ type BotActivityPayload = {
   start: number | null;
   largeAsset: string | null;
   smallAsset: string | null;
+  iconUrl?: string | null;
 };
 
 type BotPresence = {
@@ -334,7 +335,12 @@ function mapBotActivity(activity: BotActivityPayload | null): DiscordActivity | 
     type: ACTIVITY_TYPE_BY_ID[activity.type] ?? "playing",
     // Rows stored before the worker split the assets only have the merged name,
     // so the tile still fills from it; the corner badge then simply stays a glyph.
-    largeUrl: iconFromAsset(activity.largeAsset ?? activity.assetName, activity.appId),
+    largeUrl:
+      iconFromAsset(activity.largeAsset ?? activity.assetName, activity.appId) ??
+      (typeof activity.iconUrl === "string" &&
+      activity.iconUrl.startsWith("https://cdn.discordapp.com/")
+        ? activity.iconUrl
+        : null),
     smallUrl: iconFromAsset(activity.smallAsset, activity.appId),
     start: activity.start,
   };
@@ -359,10 +365,12 @@ function clipText(value: unknown): string | null {
 function iconFromAsset(asset: string | null, appId: string | null): string | null {
   if (!asset) return null;
 
-  // Spotify-specific asset names that Discord uses for album art but which do
-  // NOT resolve via the standard app-assets CDN path. When these are the only
-  // assets, the card falls back to the Spotify logo instead.
-  if (asset.startsWith("mp:spotify:") || asset === "spotify:cover") return null;
+  // Resolve Spotify album cover hashes directly from Spotify's CDN.
+  if (asset.startsWith("spotify:")) {
+    const id = asset.slice("spotify:".length);
+    return /^[a-zA-Z0-9]+$/.test(id) ? `https://i.scdn.co/image/${id}` : null;
+  }
+  if (asset.startsWith("mp:spotify:")) return null;
 
   if (asset.startsWith("mp:external/")) {
     const parts = asset.slice("mp:external/".length).split("/");
