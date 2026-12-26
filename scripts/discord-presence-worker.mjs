@@ -298,7 +298,7 @@ async function onMessage(raw) {
   }
   if (t === "PRESENCE_UPDATE") {
     const id = d?.user?.id;
-    if (id && tracked.has(id)) record(id, d.status, pickActivity(d.activities));
+    if (id && tracked.has(id)) record(id, d.status, d.activities);
     return;
   }
   if (t === "GUILD_MEMBER_REMOVE") {
@@ -419,7 +419,7 @@ function applyGuildSnapshot(guild, source) {
   const presences = Array.isArray(guild.presences) ? guild.presences : [];
   for (const presence of presences) {
     const id = presence?.user?.id;
-    if (id && tracked.has(id)) record(id, presence.status, pickActivity(presence.activities));
+    if (id && tracked.has(id)) record(id, presence.status, presence.activities);
   }
   let offlineCount = 0;
   for (const id of tracked) {
@@ -515,7 +515,7 @@ function applyMemberChunk(chunk) {
     const presence = member.presence ?? standalone.get(id);
     if (!presence) continue;
     withPresence += 1;
-    record(id, presence.status, pickActivity(presence.activities));
+    record(id, presence.status, presence.activities);
   }
   // Discord answers ids it could not find with `not_found`; without recording that,
   // reconcile would ask for the same linked users who are simply not in our guild
@@ -536,27 +536,36 @@ function applyMemberChunk(chunk) {
 }
 
 /**
- * Pick the best activity to display. Discord typically puts Custom Status
- * (type 4) at index 0, which previously hid real games/editors (type 0),
- * streams (1), Spotify (2), etc. Skip type 4 completely.
+ * Pick up to two real activities in priority order. Discord puts Custom Status
+ * (type 4) at index 0, so it is always skipped.
  */
 const ACTIVITY_PRIORITY = [0, 1, 2, 3, 5];
 
-function pickActivity(activities) {
-  if (!Array.isArray(activities) || activities.length === 0) return null;
+function pickActivities(activities) {
+  if (!Array.isArray(activities) || activities.length === 0) return [];
+  const chosen = [];
   for (const type of ACTIVITY_PRIORITY) {
-    const match = activities.find((a) => a && a.type === type);
-    if (match) return match;
+    for (const a of activities) {
+      if (a && a.type === type && typeof a.name === "string" && a.name) {
+        chosen.push(a);
+        if (chosen.length >= 2) return chosen;
+      }
+    }
   }
-  return null;
+  return chosen;
 }
 
 /**
  * Queue a state change. `lastKnown` makes an unchanged event free, which matters
  * because Discord re-sends whole presence objects for reasons that change nothing.
  */
-function record(snowflake, status, activity) {
-  const row = { status: cleanStatus(status), activity: cleanActivity(activity) };
+function record(snowflake, status, activities) {
+  const [primary, secondary] = Array.isArray(activities)
+    ? pickActivities(activities)
+    : activities
+      ? pickActivities([activities])
+      : [];
+  const row = { status: cleanStatus(status), activity: cleanActivity(primary, secondary) };
   if (sameRow(lastKnown.get(snowflake), row)) return;
   lastKnown.set(snowflake, row);
   dirty.set(snowflake, row);
@@ -581,12 +590,11 @@ function cleanStatus(status) {
   return "offline";
 }
 
-/** Whitelist projection of a gateway activity object, as stored JSON text. */
-function cleanActivity(activity) {
+function projectActivity(activity) {
   if (!activity || typeof activity.name !== "string" || !activity.name) return null;
   const assets = activity.assets && typeof activity.assets === "object" ? activity.assets : {};
   const appId = String(activity.application_id ?? "");
-  return JSON.stringify({
+  return {
     name: activity.name.slice(0, 60),
     details: text(activity.details),
     state: text(activity.state),
@@ -604,7 +612,15 @@ function cleanActivity(activity) {
     guildId: /^[0-9]{15,20}$/.test(String(activity.guild_id ?? ""))
       ? String(activity.guild_id)
       : null,
-  });
+  };
+}
+
+/** Whitelist projection of up to two gateway activities, as stored JSON text. */
+function cleanActivity(primary, secondary) {
+  const p = projectActivity(primary);
+  if (!p) return null;
+  const s = projectActivity(secondary);
+  return JSON.stringify(s ? { ...p, secondary: s } : p);
 }
 
 function text(value) {

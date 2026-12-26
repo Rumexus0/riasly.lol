@@ -28,6 +28,8 @@ export type LivePresenceActivity = {
   smallAsset: string | null;
   /** Server the activity is happening in, when Discord reported one; else null. */
   guildId: string | null;
+  /** Optional second simultaneous activity (e.g. Spotify alongside VS Code). */
+  secondary?: Omit<LivePresenceActivity, "secondary"> | null;
 };
 
 export type LivePresence = {
@@ -110,16 +112,7 @@ function readPresence(
  * text: rebuild the object field by field so a hand-edited row, an old format or a
  * truncated write can only ever produce the five documented fields.
  */
-function parseActivity(raw: string | null | undefined): LivePresenceActivity | null {
-  if (!raw) return null;
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(raw);
-  } catch {
-    return null;
-  }
-  if (!parsed || typeof parsed !== "object") return null;
-  const a = parsed as Record<string, unknown>;
+function parseSingleActivity(a: Record<string, unknown>): Omit<LivePresenceActivity, "secondary"> | null {
   if (typeof a.name !== "string" || !a.name) return null;
 
   const text = (v: unknown) =>
@@ -133,8 +126,6 @@ function parseActivity(raw: string | null | undefined): LivePresenceActivity | n
     type: typeof a.type === "number" && Number.isFinite(a.type) ? Math.trunc(a.type) : 0,
     appId: typeof a.appId === "string" && /^[0-9]{15,20}$/.test(a.appId) ? a.appId : null,
     assetName: asset(a.assetName),
-    // Additive fields: rows stored before the worker learned them simply lack
-    // the keys, and every missing key degrades to null instead of a guess.
     start:
       typeof a.start === "number" && Number.isFinite(a.start) && a.start > 0 && a.start < 4e12
         ? Math.trunc(a.start)
@@ -146,4 +137,23 @@ function parseActivity(raw: string | null | undefined): LivePresenceActivity | n
         ? a.guildId
         : null,
   };
+}
+
+function parseActivity(raw: string | null | undefined): LivePresenceActivity | null {
+  if (!raw) return null;
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return null;
+  }
+  if (!parsed || typeof parsed !== "object") return null;
+  const a = parsed as Record<string, unknown>;
+  const primary = parseSingleActivity(a);
+  if (!primary) return null;
+  const secondary =
+    a.secondary && typeof a.secondary === "object"
+      ? parseSingleActivity(a.secondary as Record<string, unknown>)
+      : null;
+  return secondary ? { ...primary, secondary } : primary;
 }

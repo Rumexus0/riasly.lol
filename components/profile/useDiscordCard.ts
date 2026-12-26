@@ -64,6 +64,8 @@ export type DiscordCardData = {
   clan: { tag: string; emblemUrl: string } | null;
   status: "online" | "idle" | "dnd" | "offline" | null;
   activity: DiscordActivity | null;
+  /** Optional second simultaneous activity (e.g. Spotify alongside VS Code). */
+  secondaryActivity: DiscordActivity | null;
   /** Epoch ms of the last presence update; for "last seen X ago" when offline. */
   lastSeen: number | null;
 };
@@ -83,6 +85,7 @@ const OFFLINE: DiscordCardData = {
   clan: null,
   status: null,
   activity: null,
+  secondaryActivity: null,
   lastSeen: null,
 };
 
@@ -145,16 +148,23 @@ export function useDiscordCard(
       const presence: {
         status: DiscordCardData["status"];
         activity: DiscordActivity | null;
+        secondaryActivity: DiscordActivity | null;
         lastSeen: number | null;
       } = botPresence
-        ? { status: botPresence.status, activity: mapBotActivity(botPresence.activity), lastSeen: botPresence.lastSeen }
-        : { status: null, activity: null, lastSeen: null };
+        ? {
+            status: botPresence.status,
+            activity: mapBotActivity(botPresence.activity),
+            secondaryActivity: mapBotActivity(botPresence.activity?.secondary ?? null),
+            lastSeen: botPresence.lastSeen,
+          }
+        : { status: null, activity: null, secondaryActivity: null, lastSeen: null };
       if (!alive) return;
       setData({
         ready: true,
         ...person,
         status: presence.status,
         activity: presence.activity,
+        secondaryActivity: presence.secondaryActivity,
         lastSeen: presence.lastSeen,
       });
     };
@@ -186,27 +196,29 @@ export function useDiscordCard(
 // narrowed to a plain string here (it is exposed on the card data for identity).
 type IdentityPayload = Omit<
   DiscordCardData,
-  "ready" | "status" | "activity" | "id" | "lastSeen"
+  "ready" | "status" | "activity" | "secondaryActivity" | "id" | "lastSeen"
 > & {
   id: string;
   /** Our bot's answer, or null when it has nothing fresh. */
   presence: BotPresence | null;
 };
 
+type BotActivityPayload = {
+  name: string;
+  details: string | null;
+  state: string | null;
+  type: number;
+  appId: string | null;
+  assetName: string | null;
+  start: number | null;
+  largeAsset: string | null;
+  smallAsset: string | null;
+};
+
 type BotPresence = {
   status: "online" | "idle" | "dnd" | "offline";
   lastSeen: number | null;
-  activity: {
-    name: string;
-    details: string | null;
-    state: string | null;
-    type: number;
-    appId: string | null;
-    assetName: string | null;
-    start: number | null;
-    largeAsset: string | null;
-    smallAsset: string | null;
-  } | null;
+  activity: (BotActivityPayload & { secondary?: BotActivityPayload | null }) | null;
 };
 
 async function fetchIdentity(
@@ -313,7 +325,7 @@ function parseBotPresence(raw: unknown): BotPresence | null {
   };
 }
 
-function mapBotActivity(activity: BotPresence["activity"]): DiscordActivity | null {
+function mapBotActivity(activity: BotActivityPayload | null): DiscordActivity | null {
   if (!activity || activity.type === 4) return null;
   return {
     name: activity.name,
