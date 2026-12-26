@@ -2,6 +2,7 @@
 // account existence and email-verification server-side (middleware on Edge can
 // only see token presence). SERVER ONLY: pulls node:crypto, @/auth and Prisma.
 import { createHash } from "node:crypto";
+import { cache } from "react";
 
 import { auth } from "@/auth";
 import { prisma } from "@/lib/db";
@@ -15,30 +16,31 @@ import { prisma } from "@/lib/db";
  * missing user and bounce the visitor into a redirect cycle. Anything that reads
  * or writes user rows must go through this helper instead.
  *
- * It is also the single enforcement point for session revocation: the strategy is
- * JWT (stateless), so the only server-side hook is here. If this browser's
- * DeviceSession row (looked up by SHA-256 of its `jti`) has been revoked, the
- * session reads as gone and the middleware bounces protected routes to /login.
+ * Wrapped in React `cache()` so multiple server components in the same request
+ * share one result, and runs the device-revocation + user-existence lookups in
+ * parallel instead of sequentially.
  */
-export async function getVerifiedSessionUserId(): Promise<string | null> {
+export const getVerifiedSessionUserId = cache(async (): Promise<string | null> => {
   const session = await auth();
   const id = session?.user?.id;
   if (!id) return null;
 
   const jti = session.user.jti;
-  if (jti) {
-    const tokenHash = createHash("sha256").update(jti).digest("hex");
-    const device = await prisma.deviceSession
-      .findUnique({ where: { tokenHash }, select: { revokedAt: true } })
-      .catch(() => null);
-    if (device?.revokedAt) return null;
-  }
+  const [device, exists] = await Promise.all([
+    jti
+      ? prisma.deviceSession
+          .findUnique({
+            where: { tokenHash: createHash("sha256").update(jti).digest("hex") },
+            select: { revokedAt: true },
+          })
+          .catch(() => null)
+      : Promise.resolve(null),
+    prisma.user.findUnique({ where: { id }, select: { id: true } }).catch(() => null),
+  ]);
 
-  const exists = await prisma.user
-    .findUnique({ where: { id }, select: { id: true } })
-    .catch(() => null);
+  if (device?.revokedAt) return null;
   return exists ? id : null;
-}
+});
 
 /**
  * Raw token presence without touching the database. Only used to phrase UI copy
