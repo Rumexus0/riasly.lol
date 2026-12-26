@@ -29,6 +29,8 @@ export const RESERVED_HANDLES = new Set([
   "redeem",
   "leaderboard",
   "changelog",
+  "terms",
+  "privacy",
   // Nested segments and reserved filenames: none of them is a top-level URL today,
   // but each is either a path a future page could take or one a crawler/user will
   // type, and a handle squatting it is impossible to reclaim once it is taken.

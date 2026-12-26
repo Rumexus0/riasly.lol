@@ -105,17 +105,23 @@ export async function GET(
     if (request.headers.get("if-none-match") === etag) {
       return new NextResponse(null, { status: 304, headers: { ETag: etag } });
     }
-    const result = await get(blobPathFor(file.storageKey), { access: "private" }).catch(
-      () => null
-    );
+    const rangeHeader = request.headers.get("range");
+    const result = await get(blobPathFor(file.storageKey), {
+      access: "private",
+      ...(rangeHeader ? { headers: { range: rangeHeader } } : {}),
+    }).catch(() => null);
     if (!result || result.statusCode !== 200 || !result.stream) {
       return new NextResponse("File missing", { status: 410 });
     }
+    const contentRange = result.headers.get("content-range");
+    const contentLength =
+      result.headers.get("content-length") ?? String(result.blob.size);
     return new NextResponse(result.stream, {
-      status: 200,
+      status: contentRange ? 206 : 200,
       headers: {
         ...baseHeaders({ mime: file.mime, etag }),
-        "Content-Length": String(result.blob.size),
+        ...(contentRange ? { "Content-Range": contentRange } : {}),
+        "Content-Length": contentLength,
       },
     });
   }

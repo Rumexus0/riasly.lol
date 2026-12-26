@@ -65,12 +65,12 @@ export default function Footer() {
         <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t border-edge2 pt-6 text-sm text-mutedtext sm:flex-row">
           <span>{t("rights", { year: new Date().getFullYear() })}</span>
           <div className="flex items-center gap-6">
-            <a href="#" className="hover:text-softwhite">
+            <Link href="/terms" className="hover:text-softwhite">
               {t("terms")}
-            </a>
-            <a href="#" className="hover:text-softwhite">
+            </Link>
+            <Link href="/privacy" className="hover:text-softwhite">
               {t("privacy")}
-            </a>
+            </Link>
             <span className="flex items-center gap-2">
               <span className="h-2 w-2 rounded-full bg-plumborder" />
               {t("statusOnline")}

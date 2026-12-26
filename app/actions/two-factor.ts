@@ -85,16 +85,38 @@ export async function confirmTwoFactor(input: {
   return { ok: true, backupCodes: plain };
 }
 
+const DISABLE_WINDOW_MS = 15 * 60 * 1000;
+const MAX_DISABLE_ATTEMPTS = 5;
+const disableAttempts = new Map<string, number[]>();
+
+function isDisableRateLimited(userId: string): boolean {
+  const now = Date.now();
+  const hits = (disableAttempts.get(userId) ?? []).filter((t) => now - t < DISABLE_WINDOW_MS);
+  hits.push(now);
+  disableAttempts.set(userId, hits);
+  if (disableAttempts.size > 1000) {
+    for (const [k, arr] of disableAttempts) {
+      const alive = arr.filter((t) => now - t < DISABLE_WINDOW_MS);
+      if (alive.length) disableAttempts.set(k, alive);
+      else disableAttempts.delete(k);
+    }
+  }
+  return hits.length > MAX_DISABLE_ATTEMPTS;
+}
+
 export async function disableTwoFactor(input: {
   code: string;
 }): Promise<TwoFactorResult> {
   const userId = await getVerifiedSessionUserId();
   if (!userId) return { ok: false, error: "unauthorized" };
+  if (isDisableRateLimited(userId)) return { ok: false, error: "invalid" };
 
-  const user = await prisma.user.findUnique({
-    where: { id: userId },
-    select: { twoFactorSecret: true, twoFactorBackup: true },
-  });
+  const user = await prisma.user
+    .findUnique({
+      where: { id: userId },
+      select: { twoFactorSecret: true, twoFactorBackup: true },
+    })
+    .catch(() => null);
   if (!user?.twoFactorSecret) return { ok: false, error: "invalid" };
 
   const code = typeof input.code === "string" ? input.code : "";
@@ -102,6 +124,7 @@ export async function disableTwoFactor(input: {
   const matched = validTotp ? null : await matchBackupCode(user.twoFactorBackup, code);
   if (!validTotp && !matched) return { ok: false, error: "invalid" };
 
+  disableAttempts.delete(userId);
   await prisma.user.update({
     where: { id: userId },
     data: { twoFactorSecret: null, twoFactorEnabled: false, twoFactorBackup: null },

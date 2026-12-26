@@ -625,9 +625,9 @@ function lowered(name: string, def: number): number {
   return Number.isFinite(raw) && raw >= 0 ? Math.min(raw, def) : def;
 }
 
-export const FREE_WIDGET_LIMIT = lowered("WIDGET_FREE_LIMIT", 3);
-export const FREE_PAGE_LIMIT = lowered("PAGES_FREE_LIMIT", 1);
-export const FREE_PER_PAGE_LIMIT = lowered("WIDGET_PER_PAGE_FREE_LIMIT", 3);
+export const FREE_WIDGET_LIMIT = lowered("WIDGET_FREE_LIMIT", 12);
+export const FREE_PAGE_LIMIT = lowered("PAGES_FREE_LIMIT", 5);
+export const FREE_PER_PAGE_LIMIT = lowered("WIDGET_PER_PAGE_FREE_LIMIT", 12);
 
 // ---- Subpage slug vocabulary (shared by the action and any UI preview) ----
 

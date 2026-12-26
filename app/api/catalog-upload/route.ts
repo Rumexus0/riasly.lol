@@ -36,6 +36,12 @@ const CATALOG_MIMES = new Set<string>([
 // user's own media, reachable by deleteFile / releaseUnusedMedia. An admin asset
 // must not be unlinkable by a profile action, so it never enters that namespace.
 export async function POST(request: Request) {
+  if (process.env.VERCEL) {
+    return NextResponse.json(
+      { error: "catalog_render_unavailable_on_serverless" },
+      { status: 501 }
+    );
+  }
   const userId = await getVerifiedSessionUserId();
   if (!userId) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
