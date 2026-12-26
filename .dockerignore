@@ -1,0 +1,17 @@
+# riasly — Docker build context exclusions.
+.git
+.github
+.next*
+.cache
+.env
+.env.*
+!.env.example
+node_modules
+storage
+public/templates
+public/uploads
+*.log
+logs
+tmp-*
+tsconfig.tsbuildinfo
+next-env.d.ts

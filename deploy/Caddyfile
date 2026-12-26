@@ -1,0 +1,19 @@
+# riasly — Caddy reverse proxy with automatic HTTPS and proxy headers.
+# Set DOMAIN=riasly.lol (or your domain) in .env. Caddy automatically obtains
+# and renews TLS certificates and forwards X-Forwarded-Proto / X-Forwarded-For
+# so HSTS and per-IP rate limiters work properly.
+
+{$DOMAIN:localhost} {
+	encode gzip zstd
+
+	# Allow large 4K background / file uploads (matches MAX_UPLOAD_MB).
+	request_body {
+		max_size 110MB
+	}
+
+	reverse_proxy web:3000 {
+		header_up X-Forwarded-Proto {scheme}
+		header_up X-Forwarded-For {remote_host}
+		header_up X-Real-IP {remote_host}
+	}
+}

@@ -73,6 +73,19 @@ npm run dev             # web sunucusu + Discord presence worker
 | `npm run typecheck` | TypeScript tip kontrolü (`tsc --noEmit`) |
 | `npm run templates:verify` | 65 şablonun yerel renderlarını doğrular |
 
+## Ücretsiz & Tam Özellikli Yayınlama (Docker / Oracle Cloud Always Free)
+
+Tüm sistemler (MySQL 8, Next.js 15, Discord presence worker, disk dosya depolama, `ffmpeg-static` 4K render, otomatik HTTPS) tek sunucuda **sıfır kod değişikliğiyle** çalışır:
+
+```bash
+git clone https://github.com/Rumexus0/riasly.lol.git
+cd riasly.lol
+cp .env.example .env
+# AUTH_SECRET, AUTH_URL, NEXT_PUBLIC_APP_URL, DOMAIN ve MYSQL_ROOT_PASSWORD doldurun
+docker compose up -d --build
+docker compose exec web npm run templates:build   # tek seferlik: 65 şablonu üretir
+```
+
 ## Katkı & Güvenlik
 
 - Katkı süreci ve kod kuralları için: [CONTRIBUTING.md](CONTRIBUTING.md) ve [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)

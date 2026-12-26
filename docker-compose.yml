@@ -1,0 +1,85 @@
+# riasly — full-stack self-host deployment (Oracle Cloud Always Free / any VPS).
+# Runs every subsystem in one stack with zero code changes:
+#   - mysql   : MySQL 8 database (persistent volume)
+#   - web     : Next.js 15 app (persistent uploads, templates & render cache)
+#   - worker  : Optional Discord presence gateway worker (exits 0 cleanly if unset)
+#   - caddy   : Automatic Let's Encrypt HTTPS reverse proxy (sets forwarded headers)
+#
+# Quick start on the server:
+#   cp .env.example .env    # set AUTH_SECRET, MYSQL_ROOT_PASSWORD, DOMAIN, etc.
+#   docker compose up -d --build
+#   docker compose exec web npm run templates:build   # once, renders 65 templates
+
+services:
+  db:
+    image: mysql:8.0
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-riaslylol}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in .env}
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: mysql://root:${MYSQL_ROOT_PASSWORD}@db:3306/${MYSQL_DATABASE:-riaslylol}
+      UPLOAD_DIR: /app/storage/uploads
+    volumes:
+      - uploads_data:/app/storage/uploads
+      - templates_data:/app/public/templates
+      - cache_data:/app/.cache
+    expose:
+      - "3000"
+
+  worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    # Exits 0 cleanly when DISCORD_BOT_TOKEN / DISCORD_GUILD_ID are unset;
+    # on-failure prevents an endless restart loop in that case.
+    restart: on-failure
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: mysql://root:${MYSQL_ROOT_PASSWORD}@db:3306/${MYSQL_DATABASE:-riaslylol}
+    command: ["npm", "run", "discord:worker"]
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      - web
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAIN: ${DOMAIN:-localhost}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  mysql_data:
+  uploads_data:
+  templates_data:
+  cache_data:
+  caddy_data:
+  caddy_config:

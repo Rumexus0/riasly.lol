@@ -147,6 +147,23 @@ Every environment variable is documented inline in [`.env.example`](.env.example
 
 ## Deployment Notes
 
+### Option 1 — Self-Host with Docker Compose (Recommended / Free on Oracle Cloud Always Free)
+
+Runs **every** subsystem (`mysql`, `web`, `worker`, `caddy` HTTPS) with zero code changes:
+
+```bash
+git clone https://github.com/Rumexus0/riasly.lol.git
+cd riasly.lol
+cp .env.example .env
+# Set: AUTH_SECRET, AUTH_URL, NEXT_PUBLIC_APP_URL, DOMAIN, MYSQL_ROOT_PASSWORD
+docker compose up -d --build
+docker compose exec web npm run templates:build   # one-time: renders 65 templates
+```
+
+> **Note:** `deploy/Caddyfile` automatically provisions Let's Encrypt HTTPS certificates and sets `X-Forwarded-Proto` and `X-Forwarded-For`. The `worker` service exits `0` cleanly when `DISCORD_BOT_TOKEN` / `DISCORD_GUILD_ID` are unset (falling back to Lanyard).
+
+### Option 2 — Manual Node.js Deployment
+
 - Run `npm run build && npm start` behind a TLS-terminating reverse proxy.
 - Forward **`x-forwarded-proto: https`** so HSTS is emitted only over TLS.
 - Forward **`x-forwarded-for`** (or `x-real-ip`); otherwise rate limiters collapse into a shared `"unknown"` bucket.
