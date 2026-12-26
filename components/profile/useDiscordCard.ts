@@ -297,6 +297,24 @@ function parseClan(
  * Re-validated rather than trusted: this crosses a network boundary and ends up as
  * text on a public page, so every field is type-checked and clipped here too.
  */
+function parseBotActivity(raw: unknown): BotActivityPayload | null {
+  if (!raw || typeof raw !== "object") return null;
+  const a = raw as Record<string, unknown>;
+  if (typeof a.name !== "string" || !a.name) return null;
+  return {
+    name: a.name.slice(0, 60),
+    details: clipText(a.details),
+    state: clipText(a.state),
+    type: typeof a.type === "number" && Number.isFinite(a.type) ? Math.trunc(a.type) : 0,
+    appId: typeof a.appId === "string" ? a.appId : null,
+    assetName: typeof a.assetName === "string" ? a.assetName : null,
+    start: typeof a.start === "number" && Number.isFinite(a.start) && a.start > 0 ? a.start : null,
+    largeAsset: typeof a.largeAsset === "string" ? a.largeAsset : null,
+    smallAsset: typeof a.smallAsset === "string" ? a.smallAsset : null,
+    iconUrl: typeof a.iconUrl === "string" ? a.iconUrl : null,
+  };
+}
+
 function parseBotPresence(raw: unknown): BotPresence | null {
   if (!raw || typeof raw !== "object") return null;
   const p = raw as Record<string, unknown>;
@@ -305,24 +323,17 @@ function parseBotPresence(raw: unknown): BotPresence | null {
     return null;
   }
   const lastSeen = typeof p.lastSeen === "number" && Number.isFinite(p.lastSeen) && p.lastSeen > 0 ? p.lastSeen : null;
-  const activity = p.activity;
-  if (!activity || typeof activity !== "object") return { status, lastSeen, activity: null };
-  const a = activity as Record<string, unknown>;
-  if (typeof a.name !== "string" || !a.name) return { status, lastSeen, activity: null };
+  const primary = parseBotActivity(p.activity);
+  if (!primary) return { status, lastSeen, activity: null };
+  const rawSec =
+    p.activity && typeof p.activity === "object"
+      ? (p.activity as Record<string, unknown>).secondary
+      : null;
+  const secondary = parseBotActivity(rawSec);
   return {
     status,
     lastSeen,
-    activity: {
-      name: a.name.slice(0, 60),
-      details: clipText(a.details),
-      state: clipText(a.state),
-      type: typeof a.type === "number" && Number.isFinite(a.type) ? Math.trunc(a.type) : 0,
-      appId: typeof a.appId === "string" ? a.appId : null,
-      assetName: typeof a.assetName === "string" ? a.assetName : null,
-      start: typeof a.start === "number" && Number.isFinite(a.start) && a.start > 0 ? a.start : null,
-      largeAsset: typeof a.largeAsset === "string" ? a.largeAsset : null,
-      smallAsset: typeof a.smallAsset === "string" ? a.smallAsset : null,
-    },
+    activity: secondary ? { ...primary, secondary } : primary,
   };
 }
 
