@@ -314,7 +314,7 @@ function parseBotPresence(raw: unknown): BotPresence | null {
 }
 
 function mapBotActivity(activity: BotPresence["activity"]): DiscordActivity | null {
-  if (!activity) return null;
+  if (!activity || activity.type === 4) return null;
   return {
     name: activity.name,
     details: activity.details,

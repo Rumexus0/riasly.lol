@@ -298,7 +298,7 @@ async function onMessage(raw) {
   }
   if (t === "PRESENCE_UPDATE") {
     const id = d?.user?.id;
-    if (id && tracked.has(id)) record(id, d.status, d.activities?.[0]);
+    if (id && tracked.has(id)) record(id, d.status, pickActivity(d.activities));
     return;
   }
   if (t === "GUILD_MEMBER_REMOVE") {
@@ -419,7 +419,7 @@ function applyGuildSnapshot(guild, source) {
   const presences = Array.isArray(guild.presences) ? guild.presences : [];
   for (const presence of presences) {
     const id = presence?.user?.id;
-    if (id && tracked.has(id)) record(id, presence.status, presence.activities?.[0]);
+    if (id && tracked.has(id)) record(id, presence.status, pickActivity(presence.activities));
   }
   let offlineCount = 0;
   for (const id of tracked) {
@@ -515,7 +515,7 @@ function applyMemberChunk(chunk) {
     const presence = member.presence ?? standalone.get(id);
     if (!presence) continue;
     withPresence += 1;
-    record(id, presence.status, presence.activities?.[0]);
+    record(id, presence.status, pickActivity(presence.activities));
   }
   // Discord answers ids it could not find with `not_found`; without recording that,
   // reconcile would ask for the same linked users who are simply not in our guild
@@ -533,6 +533,22 @@ function applyMemberChunk(chunk) {
   log(`member chunk ${chunk.chunk_index ?? 0} — ${members.length} member(s), ` +
     `${trackedHits} tracked, ${withPresence} with presence` +
     (withPresence || !trackedHits ? "" : " (cached now; status changes will stream)"));
+}
+
+/**
+ * Pick the best activity to display. Discord typically puts Custom Status
+ * (type 4) at index 0, which previously hid real games/editors (type 0),
+ * streams (1), Spotify (2), etc. Skip type 4 completely.
+ */
+const ACTIVITY_PRIORITY = [0, 1, 2, 3, 5];
+
+function pickActivity(activities) {
+  if (!Array.isArray(activities) || activities.length === 0) return null;
+  for (const type of ACTIVITY_PRIORITY) {
+    const match = activities.find((a) => a && a.type === type);
+    if (match) return match;
+  }
+  return null;
 }
 
 /**
