@@ -347,64 +347,85 @@ export default function ProfileStage(props: ProfileStageProps) {
           className={`absolute z-0 bg-nearblack ${enabled ? "inset-[-3%]" : "inset-0"}`}
         >
           {isVideo ? (
-            <video
-              className="h-full w-full bg-nearblack object-cover object-[50%_25%]"
-              autoPlay
-              muted
-              playsInline
-              preload="auto"
-              onError={() => setBgFailed(true)}
-              {...keepPlayingProps}
-              // With a custom clip we drive the wrap ourselves (a native loop
-              // would reset to 0, not to the clip start), so `loop` is only left
-              // on for the untouched whole-clip case.
-              loop={!clipActive}
-              onLoadedMetadata={(e) => {
-                if (clipStart == null) return;
-                try {
-                  e.currentTarget.currentTime = clipStart;
-                } catch {
-                  // Not seekable yet — the media fragment / first timeupdate fixes it.
-                }
-              }}
-              onTimeUpdate={(e) => {
-                const el = e.currentTarget;
-                if (clipEnd != null && el.currentTime >= clipEnd) {
-                  el.currentTime = clipStart ?? 0;
-                } else if (
-                  clipEnd == null &&
-                  clipStart != null &&
-                  Number.isFinite(el.duration) &&
-                  el.duration > 0 &&
-                  el.currentTime >= el.duration - 0.25
-                ) {
-                  el.currentTime = clipStart;
-                }
-              }}
-              onEnded={(e) => {
-                // Start-only clip: rewind to the clip start before the keep-playing
-                // restart, so the loop never flashes back through the head.
-                if (clipStart != null) {
+            <>
+              {/* Ambient blurred backdrop so portrait/square clips fill wide screens cleanly */}
+              <video
+                aria-hidden
+                className="pointer-events-none absolute inset-0 h-full w-full scale-110 object-cover opacity-45 blur-2xl"
+                autoPlay
+                muted
+                playsInline
+                preload="metadata"
+                loop={!clipActive}
+              >
+                <source src={videoSrc} />
+              </video>
+              <video
+                className="relative z-10 h-full w-full object-contain"
+                autoPlay
+                muted
+                playsInline
+                preload="auto"
+                onError={() => setBgFailed(true)}
+                {...keepPlayingProps}
+                // With a custom clip we drive the wrap ourselves (a native loop
+                // would reset to 0, not to the clip start), so `loop` is only left
+                // on for the untouched whole-clip case.
+                loop={!clipActive}
+                onLoadedMetadata={(e) => {
+                  if (clipStart == null) return;
                   try {
                     e.currentTarget.currentTime = clipStart;
                   } catch {
-                    // ignore; play() below still resumes.
+                    // Not seekable yet — the media fragment / first timeupdate fixes it.
                   }
-                }
-                keepPlaying();
-              }}
-            >
-              <source src={videoSrc} />
-            </video>
+                }}
+                onTimeUpdate={(e) => {
+                  const el = e.currentTarget;
+                  if (clipEnd != null && el.currentTime >= clipEnd) {
+                    el.currentTime = clipStart ?? 0;
+                  } else if (
+                    clipEnd == null &&
+                    clipStart != null &&
+                    Number.isFinite(el.duration) &&
+                    el.duration > 0 &&
+                    el.currentTime >= el.duration - 0.25
+                  ) {
+                    el.currentTime = clipStart;
+                  }
+                }}
+                onEnded={(e) => {
+                  // Start-only clip: rewind to the clip start before the keep-playing
+                  // restart, so the loop never flashes back through the head.
+                  if (clipStart != null) {
+                    try {
+                      e.currentTarget.currentTime = clipStart;
+                    } catch {
+                      // ignore; play() below still resumes.
+                    }
+                  }
+                  keepPlaying();
+                }}
+              >
+                <source src={videoSrc} />
+              </video>
+            </>
           ) : (
-            <div
-              // A still has no motion of its own, unlike a video/gif the author
-              // picked, so this drift is OUR decoration — which is why it obeys the
-              // visitor's motion choice instead of running forever like the loop
-              // layer above.
-              className={`h-full w-full bg-cover bg-[50%_25%] ${motionCls}`}
-              style={{ backgroundImage: `url(${bgUrl})` }}
-            />
+            <>
+              <div
+                aria-hidden
+                className="pointer-events-none absolute inset-0 h-full w-full scale-110 bg-cover bg-center opacity-45 blur-2xl"
+                style={{ backgroundImage: `url(${bgUrl})` }}
+              />
+              <div
+                // A still has no motion of its own, unlike a video/gif the author
+                // picked, so this drift is OUR decoration — which is why it obeys the
+                // visitor's motion choice instead of running forever like the loop
+                // layer above.
+                className={`relative z-10 h-full w-full bg-contain bg-center bg-no-repeat ${motionCls}`}
+                style={{ backgroundImage: `url(${bgUrl})` }}
+              />
+            </>
           )}
         </m.div>
       ) : (
