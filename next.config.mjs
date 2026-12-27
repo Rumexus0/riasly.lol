@@ -20,26 +20,20 @@ const withNextIntl = createNextIntlPlugin("./i18n/request.ts");
 // YouTube/Spotify/SoundCloud/Twitch embed plays. The plan flips this to
 // `Content-Security-Policy` only after each widget type is exercised by hand (see the
 // Phase 8 manual checklist), as its own commit.
-const CSP_REPORT_ONLY = [
+const CSP_DIRECTIVES = [
   "default-src 'self'",
-  // The inline boot script in app/layout.tsx (motion preference) and framer-motion's
-  // injected styles both need 'unsafe-inline'; a nonce would have to thread through
-  // the App Router document, which is out of scope while this is report-only.
   "script-src 'self' 'unsafe-inline'",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https:",
-  // Own media is served same-origin from /api/media; external embeds are the widget
-  // provider origins plus hotlinked gallery artwork.
   "frame-src 'self' https://www.youtube-nocookie.com https://open.spotify.com https://w.soundcloud.com https://player.twitch.tv",
-  "connect-src 'self'",
+  "connect-src 'self' https://api.lanyard.rest",
   "font-src 'self' data: https://api.fontshare.com https://cdn.fontshare.com",
-  // Background video/audio: own uploads (blob:/same-origin) and the hotlinked Mixkit
-  // gallery renders the template picker previews with.
   "media-src 'self' blob: data: https://assets.mixkit.co",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
   "frame-ancestors 'self'",
+  "upgrade-insecure-requests",
 ].join("; ");
 
 /** @type {import('next').NextConfig} */
@@ -87,8 +81,18 @@ const nextConfig = {
             key: "Permissions-Policy",
             value: "autoplay=(self), camera=(), microphone=(), geolocation=()",
           },
-          // Report-only until the Phase 8 manual widget pass promotes it (see above).
-          { key: "Content-Security-Policy-Report-Only", value: CSP_REPORT_ONLY },
+          { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
+          { key: "Cross-Origin-Resource-Policy", value: "same-origin" },
+          { key: "X-DNS-Prefetch-Control", value: "off" },
+          { key: "X-Permitted-Cross-Domain-Policies", value: "none" },
+          // Enforce CSP on all responses (upgrade-insecure-requests omitted on localhost dev).
+          {
+            key: "Content-Security-Policy",
+            value:
+              process.env.NODE_ENV === "production"
+                ? CSP_DIRECTIVES
+                : CSP_DIRECTIVES.replace("; upgrade-insecure-requests", ""),
+          },
         ],
       },
       {

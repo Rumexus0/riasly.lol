@@ -94,12 +94,64 @@ async function maybeEnhanceImage(
   }
 }
 
+const UPLOAD_WINDOW_MS = 5 * 60 * 1000;
+const MAX_UPLOAD_PER_WINDOW = 20;
+const uploadHits = new Map<string, number[]>();
+
+function isUploadRateLimited(userId: string): boolean {
+  const now = Date.now();
+  const hits = (uploadHits.get(userId) ?? []).filter((t) => now - t < UPLOAD_WINDOW_MS);
+  hits.push(now);
+  uploadHits.set(userId, hits);
+  if (uploadHits.size > 1000) {
+    for (const [k, arr] of uploadHits) {
+      const alive = arr.filter((t) => now - t < UPLOAD_WINDOW_MS);
+      if (alive.length) uploadHits.set(k, alive);
+      else uploadHits.delete(k);
+    }
+  }
+  return hits.length > MAX_UPLOAD_PER_WINDOW;
+}
+
+/**
+ * Inspect the leading file bytes to reject spoofed Content-Type uploads on
+ * inline profile media slots (e.g. HTML/JS disguised as image/png).
+ */
+async function matchesDeclaredMagicBytes(file: File): Promise<boolean> {
+  const mime = (file.type || "").toLowerCase();
+  const head = new Uint8Array(await file.slice(0, 16).arrayBuffer());
+  if (head.length < 4) return false;
+  const is = (...bytes: number[]) => bytes.every((b, i) => head[i] === b);
+  const ascii = (start: number, end: number) =>
+    String.fromCharCode(...head.slice(start, end));
+
+  if (mime === "image/png") return is(0x89, 0x50, 0x4e, 0x47);
+  if (mime === "image/jpeg") return is(0xff, 0xd8, 0xff);
+  if (mime === "image/gif") return ascii(0, 4) === "GIF8";
+  if (mime === "image/webp") return ascii(0, 4) === "RIFF" && ascii(8, 12) === "WEBP";
+  if (mime === "video/mp4" || mime === "video/quicktime") return ascii(4, 8) === "ftyp";
+  if (mime === "video/webm" || mime === "audio/webm") return is(0x1a, 0x45, 0xdf, 0xa3);
+  if (mime === "audio/mpeg" || mime === "audio/mp3") {
+    return ascii(0, 3) === "ID3" || (head[0] === 0xff && (head[1] & 0xe0) === 0xe0);
+  }
+  if (mime === "audio/wav" || mime === "audio/x-wav") {
+    return ascii(0, 4) === "RIFF" && ascii(8, 12) === "WAVE";
+  }
+  if (mime === "audio/ogg") return ascii(0, 4) === "OggS";
+  if (mime === "audio/flac") return ascii(0, 4) === "fLaC";
+  if (mime === "audio/mp4" || mime === "audio/x-m4a") return ascii(4, 8) === "ftyp";
+  return true;
+}
+
 export async function POST(request: Request) {
   // Existence-checked: inserting a FileAsset for a session whose user row was
   // deleted would die on the ownerId foreign key instead of answering 401.
   const userId = await getVerifiedSessionUserId();
   if (!userId) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  }
+  if (isUploadRateLimited(userId)) {
+    return NextResponse.json({ error: "rate_limited" }, { status: 429 });
   }
 
   const maxMb = Number(process.env.MAX_UPLOAD_MB ?? 25);
@@ -120,7 +172,7 @@ export async function POST(request: Request) {
 
   const slot = String(form.get("kind") ?? "file");
   const guard = SLOT_MIME[slot];
-  if (guard && !guard(file.type || "")) {
+  if (guard && (!guard(file.type || "") || !(await matchesDeclaredMagicBytes(file)))) {
     return NextResponse.json({ error: "unsupported" }, { status: 415 });
   }
 

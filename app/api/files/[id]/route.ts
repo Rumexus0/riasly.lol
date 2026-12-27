@@ -51,6 +51,7 @@ export async function GET(
     // without it a browser that guesses "this looks like HTML" would execute bytes
     // we promised to only hand over as a download.
     "X-Content-Type-Options": "nosniff",
+    "Content-Security-Policy": "sandbox",
     "Content-Disposition": contentDisposition(file.name),
     "Content-Length": String(file.size),
     "Cache-Control": "no-store",

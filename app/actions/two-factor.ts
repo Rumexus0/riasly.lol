@@ -63,6 +63,7 @@ export async function confirmTwoFactor(input: {
 }): Promise<TwoFactorResult> {
   const userId = await getVerifiedSessionUserId();
   if (!userId) return { ok: false, error: "unauthorized" };
+  if (isDisableRateLimited(userId)) return { ok: false, error: "invalid" };
 
   const secret = typeof input.secret === "string" ? input.secret : "";
   const code = typeof input.code === "string" ? input.code : "";
@@ -70,6 +71,7 @@ export async function confirmTwoFactor(input: {
     return { ok: false, error: "invalid" };
   }
 
+  disableAttempts.delete(userId);
   const { plain, hashed } = await generateBackupCodes();
   await prisma.user.update({
     where: { id: userId },
