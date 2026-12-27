@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/banner.jpg" alt="riasly Banner" width="100%" />
+</p>
+
 <div align="center">
 
 <img src="app/icon.svg" alt="riasly logo" width="64" height="64" />
