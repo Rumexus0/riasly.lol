@@ -27,6 +27,35 @@ const STATUS_COLOR: Record<string, string> = {
   offline: "#80848e",
 };
 
+function SpotifyIcon({ className }: { className: string }) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden className={className}>
+      <circle cx="12" cy="12" r="12" fill="#1ED760" />
+      <path
+        d="M6.4 9.75c3.55-1.05 8.9-.85 12.1 1.05"
+        fill="none"
+        stroke="#000000"
+        strokeWidth="2.1"
+        strokeLinecap="round"
+      />
+      <path
+        d="M7.15 13.1c2.95-.9 7.3-.7 10.05.95"
+        fill="none"
+        stroke="#000000"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+      />
+      <path
+        d="M7.85 16.25c2.45-.7 6-.55 8.3.85"
+        fill="none"
+        stroke="#000000"
+        strokeWidth="1.45"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
 /**
  * The compact Discord card — who this is on Discord and what they are doing right
  * now. It sits BELOW the headline name in the hero (which carries the big avatar
@@ -258,13 +287,7 @@ export default function ProfileCard({
             <span className="mt-0.5 flex max-w-full items-center gap-1.5 text-[13px] text-softwhite/90">
               {isMusic ? (
                 <>
-                  <svg
-                    viewBox="0 0 24 24"
-                    aria-hidden
-                    className="h-3.5 w-3.5 shrink-0 fill-[#1DB954]"
-                  >
-                    <path d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.52 17.34c-.24.36-.66.48-1.02.3-1.26-.78-2.82-1.02-4.68-.54-.36.12-.72-.12-.84-.48s.12-.72.48-.84c2.1-.6 3.9-.3 5.34.6.36.18.54.6.36.96zm1.44-3.3c-.3.48-.9.66-1.32.42-1.56-.96-3.96-1.2-5.82-.66-.6.18-1.2-.18-1.32-.72-.18-.6.18-1.2.72-1.32 2.28-.66 5.1-.36 7.02.84.48.3.66.96.42 1.44zm.12-3.36C17.04 9.42 13.8 9.3 11.7 9.84c-.78.24-1.62-.24-1.8-1.02-.24-.78.24-1.62 1.02-1.8 2.52-.66 6.3-.48 8.76 1.02.72.42.9 1.38.42 2.04-.36.6-1.32.78-1.98.3z" />
-                  </svg>
+                  <SpotifyIcon className="h-3.5 w-3.5 shrink-0" />
                   <span className="truncate">
                     {tp("listeningTo", {
                       track: discord.activity.details ?? discord.activity.name,
@@ -311,17 +334,7 @@ export default function ProfileCard({
             {isMusic && !tileUrl ? (
               // Official Spotify logo when a track is playing but no album art
               // resolved — Discord sometimes omits the external asset URL.
-              <svg
-                viewBox="0 0 24 24"
-                aria-hidden
-                className="h-11 w-11 shrink-0"
-              >
-                <circle cx="12" cy="12" r="10.5" fill="#000000" />
-                <path
-                  fill="#1ED760"
-                  d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.52 17.34c-.24.36-.66.48-1.02.3-1.26-.78-2.82-1.02-4.68-.54-.36.12-.72-.12-.84-.48s.12-.72.48-.84c2.1-.6 3.9-.3 5.34.6.36.18.54.6.36.96zm1.44-3.3c-.3.48-.9.66-1.32.42-1.56-.96-3.96-1.2-5.82-.66-.6.18-1.2-.18-1.32-.72-.18-.6.18-1.2.72-1.32 2.28-.66 5.1-.36 7.02.84.48.3.66.96.42 1.44zm.12-3.36C17.04 9.42 13.8 9.3 11.7 9.84c-.78.24-1.62-.24-1.8-1.02-.24-.78.24-1.62 1.02-1.8 2.52-.66 6.3-.48 8.76 1.02.72.42.9 1.38.42 2.04-.36.6-1.32.78-1.98.3z"
-                />
-              </svg>
+              <SpotifyIcon className="h-11 w-11 shrink-0" />
             ) : (
               <SocialIcon platform="Discord" className="h-7 w-7 text-[#5865F2]" />
             )}
@@ -366,17 +379,7 @@ export default function ProfileCard({
         <div className="flex items-center gap-3 border-t border-white/10 py-2.5 pl-2.5 pr-3 text-left">
           {/* Left: frameless original icon matching the Discord avatar size (h-12 w-12) above */}
           {extraIsMusic ? (
-            <svg
-              viewBox="0 0 24 24"
-              aria-hidden
-              className="h-12 w-12 shrink-0"
-            >
-              <circle cx="12" cy="12" r="10.5" fill="#000000" />
-              <path
-                fill="#1ED760"
-                d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.52 17.34c-.24.36-.66.48-1.02.3-1.26-.78-2.82-1.02-4.68-.54-.36.12-.72-.12-.84-.48s.12-.72.48-.84c2.1-.6 3.9-.3 5.34.6.36.18.54.6.36.96zm1.44-3.3c-.3.48-.9.66-1.32.42-1.56-.96-3.96-1.2-5.82-.66-.6.18-1.2-.18-1.32-.72-.18-.6.18-1.2.72-1.32 2.28-.66 5.1-.36 7.02.84.48.3.66.96.42 1.44zm.12-3.36C17.04 9.42 13.8 9.3 11.7 9.84c-.78.24-1.62-.24-1.8-1.02-.24-.78.24-1.62 1.02-1.8 2.52-.66 6.3-.48 8.76 1.02.72.42.9 1.38.42 2.04-.36.6-1.32.78-1.98.3z"
-              />
-            </svg>
+            <SpotifyIcon className="h-12 w-12 shrink-0" />
           ) : (
             <span
               aria-hidden
@@ -406,17 +409,7 @@ export default function ProfileCard({
           <span className="relative h-16 w-16 shrink-0">
             <span className="flex h-16 w-16 items-center justify-center rounded-2xl border border-white/15 bg-white/[0.04] p-1.5">
               {extraIsMusic && !extraTileUrl ? (
-                <svg
-                  viewBox="0 0 24 24"
-                  aria-hidden
-                  className="h-11 w-11 shrink-0"
-                >
-                  <circle cx="12" cy="12" r="10.5" fill="#000000" />
-                  <path
-                    fill="#1ED760"
-                    d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.52 17.34c-.24.36-.66.48-1.02.3-1.26-.78-2.82-1.02-4.68-.54-.36.12-.72-.12-.84-.48s.12-.72.48-.84c2.1-.6 3.9-.3 5.34.6.36.18.54.6.36.96zm1.44-3.3c-.3.48-.9.66-1.32.42-1.56-.96-3.96-1.2-5.82-.66-.6.18-1.2-.18-1.32-.72-.18-.6.18-1.2.72-1.32 2.28-.66 5.1-.36 7.02.84.48.3.66.96.42 1.44zm.12-3.36C17.04 9.42 13.8 9.3 11.7 9.84c-.78.24-1.62-.24-1.8-1.02-.24-.78.24-1.62 1.02-1.8 2.52-.66 6.3-.48 8.76 1.02.72.42.9 1.38.42 2.04-.36.6-1.32.78-1.98.3z"
-                  />
-                </svg>
+                <SpotifyIcon className="h-11 w-11 shrink-0" />
               ) : (
                 <SocialIcon platform="Discord" className="h-7 w-7 text-[#5865F2]" />
               )}
