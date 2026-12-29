@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: riasly-discord-bot
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: npm ci && npx prisma generate
+    startCommand: npm run discord:worker
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: DISCORD_BOT_TOKEN
+        sync: false
+      - key: DISCORD_GUILD_ID
+        sync: false
+      - key: DISCORD_PRESENCE_MEMBERS_INTENT
+        value: "1"

@@ -25,6 +25,7 @@
 // session-stable public presence data, not secrets.
 
 import { createServer } from "node:net";
+import { createServer as createHttpServer } from "node:http";
 import { PrismaClient } from "@prisma/client";
 
 const GATEWAY_VERSION = "10";
@@ -136,6 +137,7 @@ async function main() {
   }
   await refreshTracked();
   await seedLastKnown();
+  startHealthServer();
   connect();
 
   setInterval(() => void refreshTracked(), TRACK_QUERY_MS);
@@ -154,6 +156,32 @@ async function main() {
   // Nothing here is worth killing the process for: a failed write is retried by
   // the flush loop, a failed read keeps the previous tracked set.
   process.on("unhandledRejection", (reason) => log(`unexpected error: ${reason}`));
+}
+
+// ------------------------------------------------------------------ health server
+
+/**
+ * Optional HTTP health endpoint enabled only when PORT is set (e.g. Render /
+ * Koyeb free web services). Keeps zero extra ports open in local/VPS mode.
+ */
+function startHealthServer() {
+  const port = Number(process.env.PORT);
+  if (!Number.isFinite(port) || port <= 0) return;
+
+  const server = createHttpServer((req, res) => {
+    const body = JSON.stringify({
+      ok: true,
+      connected: Boolean(ws && ws.readyState === 1),
+      tracked: tracked.size,
+      uptime: Math.floor(process.uptime()),
+    });
+    res.writeHead(200, { "Content-Type": "application/json" });
+    res.end(req.method === "HEAD" ? undefined : body);
+  });
+  server.on("error", (err) => log(`health server error: ${err.message}`));
+  server.listen(port, "0.0.0.0", () => {
+    log(`health server listening on 0.0.0.0:${port}`);
+  });
 }
 
 // ------------------------------------------------------------------ connection
