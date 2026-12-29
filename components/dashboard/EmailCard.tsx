@@ -126,12 +126,12 @@ export default function EmailCard({
           {stage === null ? (
             <>
               <label className="text-sm text-mutedtext">{t("newEmail")}</label>
-              <div className="flex flex-wrap items-center gap-3">
+              <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-center">
                 <input
                   type="email"
                   value={newEmail}
                   onChange={(e) => setNewEmail(e.target.value)}
-                  className={`${inputCls} max-w-sm flex-1`}
+                  className={`${inputCls} w-full sm:max-w-sm sm:flex-1`}
                   autoComplete="email"
                 />
                 <button
@@ -148,7 +148,7 @@ export default function EmailCard({
             <>
               <p className="text-sm text-mutedtext">{t("emailSent")}</p>
               <label className="text-sm text-mutedtext">{t("enterCode")}</label>
-              <div className="flex flex-wrap items-center gap-3">
+              <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-center">
                 <input
                   type="text"
                   inputMode="numeric"
@@ -156,7 +156,7 @@ export default function EmailCard({
                   placeholder="123456"
                   value={code}
                   onChange={(e) => setCode(e.target.value)}
-                  className={`${inputCls} max-w-sm flex-1`}
+                  className={`${inputCls} w-full sm:max-w-sm sm:flex-1`}
                 />
                 <button
                   type="button"

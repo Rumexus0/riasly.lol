@@ -164,6 +164,15 @@ export default function DashboardShell({
               rel="noopener noreferrer"
               className={`${itemBase} shrink-0 ${idleCls}`}
             >
+              <IconExternal />
+              {t("nav.viewProfile")}
+            </a>
+            <a
+              href={`/${handle}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={`${itemBase} shrink-0 ${idleCls}`}
+            >
               {t("nav.viewProfile")}
             </a>
           </nav>

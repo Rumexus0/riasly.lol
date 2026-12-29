@@ -179,7 +179,7 @@ export default function ProfileCard({
     <div
       role="status"
       style={{ background: framed ? "var(--panel-card)" : "rgba(10,10,14,0.45)" }}
-      className={`mt-5 flex w-fit max-w-sm flex-col rounded-2xl border border-white/10 shadow-card ${a.blockMargin}`}
+      className={`mt-5 flex w-full max-w-sm flex-col rounded-2xl border border-white/10 shadow-card ${a.blockMargin}`}
     >
       <div className="flex items-center gap-3 py-2.5 pl-2.5 pr-3">
       {/* Left: the small avatar with its presence dot. The tilting, glowing focal
@@ -216,7 +216,7 @@ export default function ProfileCard({
           detail (e.g. "Editing main.py") beneath it. With no activity, the presence
           line carries the status instead so the card is never an empty shell. */}
       <span className="min-w-0 flex-1 text-left">
-        <span className="flex items-center gap-1.5">
+        <span className="flex flex-wrap items-center gap-1.5">
           <span className="min-w-0 truncate text-[15px] font-bold text-softwhite">
             {discord.displayName ?? name ?? handle}
           </span>

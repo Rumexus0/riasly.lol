@@ -512,7 +512,7 @@ export default function ProfileStage(props: ProfileStageProps) {
           >
             <div className={`flex flex-wrap items-center gap-x-3 gap-y-1 ${a.justify}`}>
               <h1
-                className={`text-4xl font-black tracking-tight sm:text-5xl ${nameCls || "text-softwhite name-hero"}`}
+                className={`max-w-full break-words text-3xl font-black tracking-tight sm:text-5xl ${nameCls || "text-softwhite name-hero"}`}
                 style={
                   !useGradientName && style.textColor
                     ? { color: style.textColor }
