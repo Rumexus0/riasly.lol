@@ -255,16 +255,27 @@ export default function ProfileCard({
         </span>
         {discord.ready && discord.activity ? (
           <>
-            <span className="mt-0.5 block truncate text-[13px] text-softwhite/90">
+            <span className="mt-0.5 flex max-w-full items-center gap-1.5 text-[13px] text-softwhite/90">
               {isMusic ? (
-                tp("listeningTo", {
-                  track: discord.activity.details ?? discord.activity.name,
-                })
-              ) : (
                 <>
+                  <svg
+                    viewBox="0 0 24 24"
+                    aria-hidden
+                    className="h-3.5 w-3.5 shrink-0 fill-[#1DB954]"
+                  >
+                    <path d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.52 17.34c-.24.36-.66.48-1.02.3-1.26-.78-2.82-1.02-4.68-.54-.36.12-.72-.12-.84-.48s.12-.72.48-.84c2.1-.6 3.9-.3 5.34.6.36.18.54.6.36.96zm1.44-3.3c-.3.48-.9.66-1.32.42-1.56-.96-3.96-1.2-5.82-.66-.6.18-1.2-.18-1.32-.72-.18-.6.18-1.2.72-1.32 2.28-.66 5.1-.36 7.02.84.48.3.66.96.42 1.44zm.12-3.36C17.04 9.42 13.8 9.3 11.7 9.84c-.78.24-1.62-.24-1.8-1.02-.24-.78.24-1.62 1.02-1.8 2.52-.66 6.3-.48 8.76 1.02.72.42.9 1.38.42 2.04-.36.6-1.32.78-1.98.3z" />
+                  </svg>
+                  <span className="truncate">
+                    {tp("listeningTo", {
+                      track: discord.activity.details ?? discord.activity.name,
+                    })}
+                  </span>
+                </>
+              ) : (
+                <span className="truncate">
                   <span className="font-semibold">{activityLabels[discord.activity.type]}</span>{" "}
                   {discord.activity.name}
-                </>
+                </span>
               )}
             </span>
             {secondaryLine && (
@@ -353,14 +364,25 @@ export default function ProfileCard({
           {/* Spacer matching the upper avatar width so text aligns on the exact same vertical axis */}
           <span aria-hidden className="w-12 shrink-0" />
           <span className="min-w-0 flex-1 text-left">
-            <span className="block truncate text-[13px] text-softwhite/90">
+            <span className="flex max-w-full items-center gap-1.5 text-[13px] text-softwhite/90">
               {extraIsMusic ? (
-                tp("listeningTo", { track: extra.details ?? extra.name })
-              ) : (
                 <>
+                  <svg
+                    viewBox="0 0 24 24"
+                    aria-hidden
+                    className="h-3.5 w-3.5 shrink-0 fill-[#1DB954]"
+                  >
+                    <path d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.52 17.34c-.24.36-.66.48-1.02.3-1.26-.78-2.82-1.02-4.68-.54-.36.12-.72-.12-.84-.48s.12-.72.48-.84c2.1-.6 3.9-.3 5.34.6.36.18.54.6.36.96zm1.44-3.3c-.3.48-.9.66-1.32.42-1.56-.96-3.96-1.2-5.82-.66-.6.18-1.2-.18-1.32-.72-.18-.6.18-1.2.72-1.32 2.28-.66 5.1-.36 7.02.84.48.3.66.96.42 1.44zm.12-3.36C17.04 9.42 13.8 9.3 11.7 9.84c-.78.24-1.62-.24-1.8-1.02-.24-.78.24-1.62 1.02-1.8 2.52-.66 6.3-.48 8.76 1.02.72.42.9 1.38.42 2.04-.36.6-1.32.78-1.98.3z" />
+                  </svg>
+                  <span className="truncate">
+                    {tp("listeningTo", { track: extra.details ?? extra.name })}
+                  </span>
+                </>
+              ) : (
+                <span className="truncate">
                   <span className="font-semibold">{activityLabels[extra.type]}</span>{" "}
                   {extra.name}
-                </>
+                </span>
               )}
             </span>
             {extraDetail && (
