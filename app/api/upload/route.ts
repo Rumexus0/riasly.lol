@@ -43,27 +43,38 @@ const SLOT_MIME: Record<string, (mime: string) => boolean> = {
 };
 
 const ENHANCEABLE_MIMES = new Set(["image/png", "image/jpeg", "image/webp"]);
+const MAX_ENHANCE_INPUT_BYTES = 10 * 1024 * 1024;
+const MAX_ENHANCE_INPUT_PIXELS = 25_000_000;
+const ENHANCE_TIMEOUT_SECONDS = 5;
 
 /**
  * Gently upscale & sharpen low-resolution static avatars/backgrounds using sharp
  * (Lanczos3 + light unsharp mask). Never touches GIFs, videos, or general files,
  * and falls back silently to the original bytes on any error.
+ *
+ * Bounded by input byte/pixel caps, single-thread concurrency, disabled libvips
+ * cache, and a 5s timeout so malformed or huge images cannot spike CPU/RAM.
  */
 async function maybeEnhanceImage(
   file: File,
   slot: string
 ): Promise<{ buffer: Buffer; mime: string } | null> {
   if (slot !== "avatar" && slot !== "background") return null;
+  if (file.size > MAX_ENHANCE_INPUT_BYTES) return null;
   const mime = file.type || "";
   if (!ENHANCEABLE_MIMES.has(mime)) return null;
 
   try {
     const sharp = (await import("sharp")).default;
+    sharp.concurrency(1);
+    sharp.cache(false);
+
+    const sharpOpts = { limitInputPixels: MAX_ENHANCE_INPUT_PIXELS, failOn: "error" as const };
     const input = Buffer.from(await file.arrayBuffer());
-    const meta = await sharp(input).metadata();
+    const meta = await sharp(input, sharpOpts).metadata();
     const w = meta.width ?? 0;
     const h = meta.height ?? 0;
-    if (w <= 0 || h <= 0) return null;
+    if (w <= 0 || h <= 0 || w * h > MAX_ENHANCE_INPUT_PIXELS) return null;
 
     // Only upscale images clearly below target dimensions; cap at 2.5x to avoid
     // excessive blur or memory spikes on tiny icons.
@@ -75,16 +86,17 @@ async function maybeEnhanceImage(
     const nextW = Math.round(w * scale);
     const nextH = Math.round(h * scale);
 
-    let pipelineImg = sharp(input)
+    let pipelineImg = sharp(input, sharpOpts)
+      .timeout({ seconds: ENHANCE_TIMEOUT_SECONDS })
       .resize(nextW, nextH, { kernel: "lanczos3", fit: "inside" })
       .sharpen({ sigma: slot === "avatar" ? 0.9 : 0.8 });
 
     if (mime === "image/png") {
-      pipelineImg = pipelineImg.png({ compressionLevel: 8 });
+      pipelineImg = pipelineImg.png({ compressionLevel: 6 });
     } else if (mime === "image/jpeg") {
-      pipelineImg = pipelineImg.jpeg({ quality: 90, mozjpeg: true });
+      pipelineImg = pipelineImg.jpeg({ quality: 88, mozjpeg: false });
     } else {
-      pipelineImg = pipelineImg.webp({ quality: 90 });
+      pipelineImg = pipelineImg.webp({ quality: 88, effort: 4 });
     }
 
     const buffer = await pipelineImg.toBuffer();
